@@ -4,6 +4,9 @@ from pathlib import Path
 import unittest
 import struct
 import sys
+import json
+import tempfile
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/kombi-lab'))
 
 spec = importlib.util.spec_from_file_location('extract', Path(__file__).resolve().parents[1] / 'tools/kombi-lab/extract.py')
 extract = importlib.util.module_from_spec(spec)
@@ -12,6 +15,61 @@ sys.modules['extract'] = extract
 probe_spec = importlib.util.spec_from_file_location('probe', Path(__file__).resolve().parents[1] / 'tools/kombi-lab/probe-renderer.py')
 probe = importlib.util.module_from_spec(probe_spec)
 probe_spec.loader.exec_module(probe)
+adapter_spec = importlib.util.spec_from_file_location('adapter', Path(__file__).resolve().parents[1] / 'tools/kombi-lab/adapter19.py')
+adapter = importlib.util.module_from_spec(adapter_spec)
+adapter_spec.loader.exec_module(adapter)
+import build as builder
+
+
+def ints(*values):
+    return struct.pack('<'+'I'*len(values), *values)
+
+
+def string(value):
+    data = value.encode()
+    return ints(len(data))+data
+
+
+def tiny_bmp():
+    # 2x2 RGB, padded bottom-up rows. One red pixel at (1, 0).
+    pixels = b'\0'*8+b'\0\0\0\0\0\xff\0\0'
+    bmp = b'BM'+ints(54+len(pixels))+b'\0'*4+ints(54, 40)
+    return bmp+struct.pack('<iiHHI', 2, 2, 1, 24, 0)+b'\0'*20+pixels
+
+
+HEADER = b'[RamsesVersion:19.0.0]\n[GitHash:7945ed1]\n'
+CONTENT, RESOURCE = b'a'*16, b'b'*16
+
+
+def synthetic_resources(kind=21, duplicate_content=False):
+    count = 2 if duplicate_content else 1
+    rows = b''.join(ints(i+1)+string('effect')+CONTENT+bytes([98+i])*16+ints(0, 0)
+                    for i in range(count))
+    high = ints(count, 1, kind, count)+rows
+    low = len(HEADER)+16+len(high)
+    # One opaque payload; converter checks boundaries, native SDK parses its contents separately.
+    toc = ints(1, 6)+CONTENT+ints(1, 0, low+40, 1)
+    return HEADER+struct.pack('<QQ', len(HEADER)+16, low)+high+toc+b'x'
+
+
+def synthetic_scene(extra=0, effect=CONTENT, target=0):
+    blocks = [
+        (8, 10, ints(0)+b'\0'*8+ints(0, 0)),
+        (10, 2, ints(0, 1, 0)),
+        (15, 6, ints(0, 1, 0, 0, 4, 5)),
+        (17, 3, ints(0, 1, 0, 0)),
+        (26, 4, RESOURCE+ints(0, 0, 0, 0)),
+        (27, 5, effect+ints(0, 0, 6)),
+        (70, 7, ints(0, 1, 6, 0, extra)),
+        (71, 8, ints(0, 3, target, 1, 7)),
+        (73, 9, ints(55, 0)),
+    ]
+    high = ints(1)+string('synthetic')+b'\0'*8+ints(len(blocks), len(blocks))
+    for kind, oid, payload in blocks:
+        high += ints(kind, 1, oid)+string('object')+payload
+    metadata = struct.pack('<Q15I', 1, *([1]*15))+string('synthetic')
+    metadata += bytes.fromhex('0001000000010000')+b'RAMS'+ints(1, 3)
+    return HEADER+metadata+b'abc'+ints(2, 0)+high
 
 
 def container(name='/eMMCgp1/Test.ramscene', body=b'[RamsesVersion:19.0.0]\n[GitHash:abc123]\n'):
@@ -56,6 +114,108 @@ class Extraction(unittest.TestCase):
         result = probe.load_result("Scene loaded from 'scene'", 124)
         self.assertTrue(result['sceneLoaded'])
         self.assertFalse(result['frameVerified'])
+
+    def test_warning_only_validation_does_not_hide_parse_errors(self):
+        warning = ("Scene loaded from 'scene'\n[ Error ] Scene validate failed: Validation of object revealed issues\n"
+                   "WARNING: rendergroup does not contain any meshes\nis in state RENDERED caused by command SHOW")
+        result = probe.load_result(warning, 124)
+        self.assertTrue(result['sceneLoaded'])
+        self.assertTrue(result['rendererReachedRendered'])
+        self.assertFalse(result['frameVerified'])
+        self.assertEqual(len(result['validationSummaries']), 1)
+        for error in ['\n[ Error ] effect missing', '\nERROR: invalid object']:
+            self.assertFalse(probe.load_result(warning+error, 124)['sceneLoaded'])
+
+    def test_camera_constraints(self):
+        camera = dict(position=[0, 0, 0], rotation=[0, 0, 0], frustum=[-640, 640, -300, 180, .1, 5000])
+        self.assertIn('-ortho', probe.camera_arguments(camera))
+        invalid = [None, [], {}, dict(camera, rotation=[0, True, 0]),
+                   dict(camera, position=[0, float('nan'), 0]),
+                   dict(camera, frustum=[0, 0, -1, 1, .1, 10]), dict(camera, extra=0)]
+        for value in invalid:
+            with self.assertRaises(ValueError):
+                probe.camera_arguments(value)
+
+    def test_bmp_pixels_and_truncation(self):
+        bmp = tiny_bmp()
+        stats = probe.frame_pixels(bmp)
+        self.assertEqual(stats['nonBlackBounds'], [1, 0, 1, 0])
+        self.assertEqual(stats['nonBlackPixels'], 1)
+        self.assertEqual(stats['distinctColorsCapped257'], 2)
+        self.assertEqual(probe.frame_pixels(bmp[:-16]+b'\0'*16)['nonBlackPixels'], 0)
+        with self.assertRaises(ValueError):
+            probe.frame_pixels(bmp[:-1])
+
+    def test_gallery_requires_successful_render_and_remeasures_pixels(self):
+        inventory = dict(version=1, files=[dict(file='test.ramscene')])
+        report = dict(scene='test', sceneLoaded=True, rendererReachedRendered=True,
+                      captureWritten=True, frameVerified=True, pixels={'nonBlackPixels': 999})
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder/'frame.bmp').write_bytes(tiny_bmp())
+            (folder/'result.json').write_text(json.dumps(report))
+            previews = builder.load_previews([folder], inventory)
+            observed = previews['test.ramscene']['report']
+            self.assertEqual(observed['pixels']['nonBlackPixels'], 1)
+            self.assertFalse(observed['frameVerified'])
+            with self.assertRaises(ValueError):
+                builder.load_previews([folder, folder], inventory)
+            for key in ['sceneLoaded', 'rendererReachedRendered', 'captureWritten']:
+                (folder/'result.json').write_text(json.dumps(dict(report, **{key: False})))
+                with self.assertRaises(ValueError):
+                    builder.load_previews([folder], inventory)
+
+    def test_gallery_script_data_is_escaped(self):
+        document = builder.build(dict(version=1, files=[]), {'</script><script>attack': {}})
+        self.assertNotIn('</script><script>attack', document)
+
+
+class Adapter(unittest.TestCase):
+    def test_conversion_is_auditable_and_leaves_actions_untouched(self):
+        scene, resources = synthetic_scene(), synthetic_resources()
+        converted, manifest = adapter.convert(scene, resources)
+        self.assertEqual(len(manifest['objects']), 9)
+        self.assertEqual(len(manifest['edits']), 6)
+        # Invert every documented edit and reconstruct the exact input.
+        rebuilt = bytearray(converted)
+        delta = 0
+        for edit in manifest['edits']:
+            before, after = bytes.fromhex(edit['before']), bytes.fromhex(edit['after'])
+            offset = edit['offset']+delta
+            self.assertEqual(bytes(rebuilt[offset:offset+len(after)]), after)
+            delta += len(after)-len(before)
+        for edit in manifest['edits']:
+            offset = edit['offset']
+            before, after = bytes.fromhex(edit['before']), bytes.fromhex(edit['after'])
+            rebuilt[offset:offset+len(after)] = before
+        self.assertEqual(bytes(rebuilt), scene)
+        h = extract.scene_header(scene, len(HEADER))
+        self.assertEqual(converted[h['markerOffset']-8:h['highLevelOffset']-8],
+                         scene[h['markerOffset']:h['highLevelOffset']])
+        self.assertIn(RESOURCE, converted)
+        self.assertEqual(resources, synthetic_resources())
+
+    def test_unknown_nonempty_and_missing_bindings_rejected(self):
+        for scene, resources in [
+            (synthetic_scene(extra=1), synthetic_resources()),
+            (synthetic_scene(effect=b'z'*16), synthetic_resources()),
+            (synthetic_scene(target=90), synthetic_resources()),
+            (synthetic_scene(), synthetic_resources(kind=67)),
+            (synthetic_scene(), synthetic_resources(duplicate_content=True)),
+            (synthetic_scene()+b'extra', synthetic_resources()),
+            (synthetic_scene().replace(b'19.0.0', b'20.0.0'), synthetic_resources()),
+        ]:
+            with self.assertRaises(ValueError):
+                adapter.convert(scene, resources)
+
+    def test_all_truncations_rejected(self):
+        scene, resources = synthetic_scene(), synthetic_resources()
+        for i in range(len(scene)):
+            with self.assertRaises(ValueError):
+                adapter.convert(scene[:i], resources)
+        for i in range(len(resources)):
+            with self.assertRaises(ValueError):
+                adapter.convert(scene, resources[:i])
 
 
 if __name__ == '__main__':

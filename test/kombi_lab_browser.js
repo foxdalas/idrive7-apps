@@ -16,6 +16,23 @@ const session = require('../apps/foxdalas_dashboard/src/maneuver_session');
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
   await page.goto(pathToFileURL(path.resolve(process.argv[2])).href);
   assert((await page.locator('#count').innerText()).includes('совпадений'));
+  const previewNames=await page.evaluate(()=>Object.keys(previews));
+  for(const name of previewNames){
+   await page.selectOption('#scene',name);
+   await page.waitForFunction(()=>document.getElementById('previewImage').naturalWidth>0);
+   assert(await page.locator('#preview').isVisible());
+   const report=JSON.parse(await page.locator('#previewReport').textContent());
+   assert.strictEqual(await page.locator('#previewImage').evaluate(img=>img.naturalWidth),report.pixels.width);
+   const before=await page.locator('#previewImage').getAttribute('src');
+   await page.click('#demo');await page.click('#next');
+   assert.strictEqual(await page.locator('#previewImage').getAttribute('src'),before,'static preview changed with replay');
+  }
+  await page.selectOption('#scene','BMW_AG_Combustion_Main.ramscene');
+  if(!previewNames.includes('BMW_AG_Combustion_Main.ramscene')){
+   assert(!(await page.locator('#preview').isVisible()));
+   assert(await page.locator('#previewMissing').isVisible());
+   assert.strictEqual(await page.locator('#previewImage').getAttribute('src'),null);
+  }
   await page.click('#demo');assert.strictEqual(await page.locator('#status').innerText(),'observed');
   const log = await page.evaluate(()=>JSON.parse(JSON.stringify(recording)));
   const expected=session.replay(JSON.stringify(log)).frames;
@@ -54,9 +71,10 @@ const session = require('../apps/foxdalas_dashboard/src/maneuver_session');
   assert((await page.locator('#source').innerText()).includes('v2.json'));
   await page.locator('#search').fill('NaviBBLaneGuiding');assert((await page.locator('#labels').innerText()).includes('NaviBBLaneGuiding'));
   await page.setViewportSize({width:390,height:844});
+  if(previewNames.length)await page.selectOption('#scene',previewNames[0]);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow');
   await page.screenshot({path:path.join(temp,'mobile.png'),fullPage:true});
-  assert.deepStrictEqual(errors,[]);assert(requests.every(x=>x.startsWith('file:')||x.startsWith('blob:')),'unexpected network request');
-  console.log('Replay parity, expiry/reset, v2 lanes/route changes, truncation, gzip bounds, malformed input, export, timed playback, scene search and mobile layout passed. Screenshots: '+temp);
+  assert.deepStrictEqual(errors,[]);assert(requests.every(x=>x.startsWith('file:')||x.startsWith('blob:')||x.startsWith('data:image/bmp;base64,')),'unexpected network request');
+  console.log('Replay parity, expiry/reset, v2 lanes/route changes, truncation, gzip bounds, malformed input, export, timed playback, scene search, '+previewNames.length+' static previews and mobile layout passed. Screenshots: '+temp);
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

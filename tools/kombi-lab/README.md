@@ -7,12 +7,13 @@ This tooling is separate from the installed application and does not connect to 
 
 - Extracts `.ramscene` and `.ramres` graphics from the observed SWFL 5c57 container in KOMBI `160_002_002`.
 - Records byte offsets, SHA-256, RAMSES version, observed metadata/action-table boundaries and length-prefixed object-name strings. These names are **not a fully decoded scene graph** or evidence of signal bindings.
-- Builds a self-contained HTML page with scene search and journal playback.
+- Builds a self-contained HTML page with scene search, optional native screenshot gallery and journal playback.
+- Converts the observed HUD serialization subset into private copies for the pinned October 2018 viewer. The adapter records every edit and source/output digest; resource files stay byte-identical.
 - Playback uses the repository's actual `maneuver_session`, `maneuvers`, `lanes` and `route_identity` modules, embedded at build time. Rebuild the page after changing them.
 - Accepts `session.json` v1/v2 and Dashboard diagnostics JSON/gzip archives, displays native status when present, and exports calculated states.
 - Includes a clearly marked synthetic scenario for expiry, repeated observations and reset. It is not a vehicle capture.
 
-The page does not render OEM scenes, emulate KOMBI firmware, simulate SOME/IP transport,
+The page can display static native captures, but does not run an interactive OEM renderer, emulate KOMBI firmware, simulate SOME/IP transport,
 or verify delivery of CarPlay video. A successful replay is a check of the application model.
 No message-to-scene-object binding is currently established.
 
@@ -97,27 +98,78 @@ A `sceneLoaded` result still does **not** establish correct pixels; `frameVerifi
 The OEM scenes are data inputs. Firmware executables are not launched.
 
 
+## Native capture workflow
+
+The adapter is an experimental **offline viewing format**, not a deployable vehicle patch.
+It accepts only the observed `19.0.0` / `7945ed1` layout and known object types.
+The version label is retained as source provenance; the conversion manifest identifies the
+actual target SDK. Never install converted files on the car.
+
+```sh
+python3 tools/kombi-lab/adapter19.py \
+  /private/tmp/kombi-lab/assets /private/tmp/kombi-lab/hud-adapted
+python3 tools/kombi-lab/probe-renderer.py \
+  /private/tmp/kombi-renderer/build /private/tmp/kombi-lab/hud-adapted \
+  /private/tmp/kombi-lab/hud-frame --capture \
+  --camera-json tools/kombi-lab/hud-camera.json
+python3 tools/kombi-lab/build.py \
+  /private/tmp/kombi-lab/assets/inventory.json /private/tmp/kombi-lab/native.html \
+  --preview /private/tmp/kombi-lab/hud-frame
+```
+
+Both adapter and probe accept `--scene HUD_Mid1.5_Navi` or `--scene VehicleFallback`.
+Use separate output folders for each; repeat `--preview` to include multiple captures.
+The generated HTML embeds BMPs and report JSON, so it remains fully offline. Captures contain
+private OEM artwork and must stay outside the repository. Playback does not change these images.
+
+`conversion.json` includes a decoded high-level object/resource inventory and every edit at its
+original byte offset. Conversion checks section boundaries, complete high-level consumption,
+counts, identities, reference types and resource table bounds. Unknown types, missing/ambiguous
+effects, nonempty additional group collections and nested animation objects are rejected.
+Low-level action payloads are preserved; their full semantics are **not** certified by the adapter.
+
+Changes required by the observed subset:
+
+- Remove the exact opaque metadata extension `0001000000010000`; its semantics remain unknown.
+- Resolve GeometryBinding effect content hashes to the corresponding high-level resource IDs.
+  Low-level hashes and the resource file are unchanged.
+- Translate RenderGroup, RenderPass and TextureSampler type IDs for the October SDK.
+- Omit the empty additional RenderGroup collection unsupported by that SDK.
+
+The viewer's remote camera uses the display viewport, so the authored `1×1` camera viewport
+is not the cause of the black screenshot. The SDK combines the scene camera with the display
+camera. `hud-camera.json` sets an identity display view and an explicit orthographic frustum;
+copying the scene's camera transform into the display camera applies it twice and hides geometry.
+This camera is a chosen offline viewing configuration, not a measured vehicle display calibration.
+
+The probe waits up to 20 seconds for `RENDERED`, then requests a screenshot using the stock SDK
+console. The viewer still has its 30-second execution limit. `result.json` includes dimensions,
+nonblack pixel count/bounds and a capped color count. Those metrics distinguish an empty capture
+from visible geometry, but do not validate the design or establish delivery of navigation/video.
+`frameVerified` deliberately remains false. Warning-only SDK validation summaries are recorded
+separately; parse errors and validation `ERROR:` entries still prevent `sceneLoaded` success.
+
 ## Observed compatibility results (2026-12-19)
 
 Input: KOMBI `160_002_002`, all extracted graphics identify RAMSES `19.0.0`, source hash `7945ed1`.
-The 38 files are 19 scene/resource pairs. A second independent decompression produced identical
-files. All 19 scene action tables passed structural bounds/offset checks.
+The 38 files are 19 scene/resource pairs. Independent decompression produced identical files.
+All 19 scene action tables passed structural bounds/offset checks. Captures below use the
+unmodified pinned October SDK, Mesa software rendering and `hud-camera.json` at 1280×480.
 
-| Probe | Result |
-| --- | --- |
-| Public 24.0.1 source inspection | Loader rejects differing major/minor versions. Not run against OEM files. |
-| December 2018 viewer, original HUD scene | OpenGL ES/llvmpipe initialized; resource loader rejected an unexpected object type. |
-| October 2018 viewer, original HUD scene | Resource loading went further, but scene marker was not found at the expected position. Process ended with code 137 under the memory limit. Its misleading `Scene loaded` message is not accepted as success. |
-| October 2018 viewer, temporary metadata-adapted HUD scene | Failed to resolve a referenced effect while reading a geometry binding. No frame produced. |
-| October 2018 viewer, temporary metadata-adapted BMW combustion main scene | Resource loader rejected an unexpected object type. No frame produced. |
+| Scene | Conversion / native result | Actual captured content |
+| --- | --- | --- |
+| `HUD_High3_Navi` | 45 high-level objects, 11 edits; loaded and RENDERED | Gray navigation rectangle, 70,452 nonblack pixels. No map or arrows. |
+| `HUD_Mid1.5_Navi` | 29 objects, 9 edits; loaded and RENDERED | Gray navigation rectangle, 23,976 nonblack pixels. No map or arrows. |
+| `VehicleFallback` | 136 objects, 27 edits; loaded and RENDERED | OEM vehicle artwork, background and effects, 244,203 nonblack pixels. Multiple states overlap; no state controller is connected. |
+| Other 16 pairs, including BMW main scenes | Rejected before output: unsupported resource type 67 | OEM font/text representation is not implemented. No claim of main cluster rendering. |
 
-Every scene has the bytes `0001000000010000` between the name and `RAMS` marker.
-Their semantics are unknown. `--experimental-metadata-layout` removes only this exact extension
-from a temporary input copy after validating version, source hash and action-table layout.
-It is a diagnostic experiment, **not a working conversion or approved scene renderer**. It is off
-by default, original assets remain untouched, and the experiment still fails scene loading.
-An adapter needs to establish the resource type layout and reference bindings as well as this
-metadata extension. The object-name list alone cannot supply those semantics.
+Earlier probes established that the unconverted files are incompatible: October's loader fails
+at the metadata marker; removing that extension alone then fails to resolve geometry effects.
+December's loader rejects a resource type. Public 24.0.1 source rejects differing major/minor
+versions. `--experimental-metadata-layout` is retained only to reproduce the earlier failure;
+use the strict adapter for the supported subset.
 
-The native probe returns nonzero when loading is not confirmed, including when a legacy loader
-prints success after an earlier parse error. Inspect `result.json` and `viewer.log` together.
+These captures establish that actual scene geometry and resources can be rendered by the public
+SDK after explicit conversion. They are **not** a KOMBI emulator, a complete dashboard simulator,
+or proof that the CarPlay patch delivers video. Remaining work includes font/text support for
+main scenes, state visibility, verified signal bindings and a video input path.
