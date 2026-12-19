@@ -1,4 +1,4 @@
-# Dashboard 0.1.15 for BMW iDrive 7
+# Dashboard 0.1.16 for BMW iDrive 7
 
 Add `foxdalas/idrive-apps` as a source in [MGU Store](https://github.com/robertnisipeanu/mgu-store#using-the-store) and select **Branch → dashboard**. The store builds Dashboard with a compatible local OAP SDK. BMW software is not included.
 
@@ -28,6 +28,27 @@ Dashboard preload. No installer step restarts CarPlay or patches its running
 process. See [native package details](patch/store/BUILDING.md). The target build
 and offline tests passed; the combined installation and map output still need
 vehicle validation.
+
+## Download diagnostics from a phone (0.1.16)
+
+Enable the car's Wi-Fi hotspot and connect the phone to it. In Dashboard press
+**Save and share diagnostics**, then scroll to the address and QR image. Scan
+the QR code or open the shown address and choose **Download diagnostics**.
+The `.json.gz` file contains the captured navigation journal and a snapshot of
+the native control service status, including video telemetry when available.
+It is not a full system journal and does not include arbitrary files from MGU.
+
+The local capture is still saved as `session.json`. If sharing fails, its path
+remains shown. The downloaded archive is held in RAM only; a new Save replaces
+it and invalidates the old URL. Access lasts ten minutes, ends on **Stop sharing**
+or app shutdown, and requires the car's hotspot (`172.16.222.97:8476`). A home
+Wi-Fi address such as `192.168.1.58` is not served. The native service opens only
+that hotspot interface/port while sharing. Nothing is uploaded automatically.
+The archive may contain route details; inspect it before sending it to anyone.
+
+For an update from 0.1.15 with the patch enabled: disable it and restart the
+head unit first, then update and complete Store's requested restart. The native
+binaries are unchanged in 0.1.16; the companion adds diagnostic sharing.
 
 ## Parked check
 

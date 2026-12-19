@@ -64,7 +64,8 @@ const bus = {openEntryState:async data=>{
   },openState:async()=>{lifecycle.push('fallback');},init:done, waitUntilAvailable:done, initialize:done, mapEntryState:async()=>{lifecycle.push("mapped");},
   applicationState:subscription, applicationStack:subscription, notify:{subscribe:async fn=>{notify=fn;}},
   update:async payload => { updates.push(payload); }};
-const resource = {init:done, getResourceHandle:()=>1};
+const qrFiles=[];
+const resource = {init:done, getResourceHandle:()=>1,createResourceHandles:async files=>{qrFiles.push(...files);},destroyResourceHandles:done};
 const Rhmi = sdk(594);
 const rhmi = new Rhmi({uuid:desc.uuid,resourceBundle:resource,stringBundle:resource,
   applicationFilePath:desc.uiDescriptions[0].applicationFilePath,uiDescription:ui,
@@ -119,6 +120,8 @@ const controlPeer={createConnection(){
 }};
 let savedCapture=null,saveFails=false;
 function load(name) {
+  if(['fs','path','os','crypto','zlib'].includes(name))return require(name);
+  if(name==='./log_share.js')return {create:render=>{let url=null;return {save:async()=>{url='http://172.16.222.97:8476/'+'a'.repeat(32)+'/';render();},stop:async()=>{url=null;render();},url:()=>url,text:()=>url||'Sharing stopped'};}};
   if(name==='./capture_save.js')return {save(text){if(saveFails)throw Error('Storage unavailable');savedCapture=JSON.parse(text);return '/tmp/test-dashboard/session.json';}};
   if(name==='net')return controlPeer;
   if (name==='oap-sdk/src/core/OnlineApp.js') return App;
@@ -148,9 +151,9 @@ async function test() {
   }
   for (const id of Object.keys(ui.containers['1'].components)) {
     assert(initial.has(Number(id)), 'Missing initial resource for '+id+' before open');
-    assert(labels[id], 'Missing text for '+id+' before open');
+    if(id!=='27')assert(labels[id], 'Missing text for '+id+' before open');
   }
-  assert.strictEqual(labels[10],'Dashboard 0.1.15');
+  assert.strictEqual(labels[10],'Dashboard 0.1.16');
   function output() {
     return require('util').inspect(updates,{depth:10,maxArrayLength:null});
   }
@@ -160,6 +163,9 @@ async function test() {
   assert.strictEqual(savedCapture,null);
   rhmi.getByName('saveCapture').emit('action');await tick();await tick();
   assert.strictEqual(savedCapture.version,2);
+  for(let n=0;n<8&&qrFiles.length===0;n++)await tick();
+  assert(qrFiles.length>0,'QR image resource registered with BMW SDK');
+  assert.strictEqual(fs.readFileSync(qrFiles[0]).toString('hex',0,8),'89504e470d0a1a0a');
   assert(savedCapture.events.some(e=>e.sample&&e.sample.lanes&&e.sample.routeWindow.status==='stable'));
   assert(output().includes('Saved  /  /tmp/test-dashboard/session.json'));
   saveFails=true;rhmi.getByName('saveCapture').emit('action');await tick();await tick();

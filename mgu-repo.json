@@ -12,7 +12,7 @@
         "ID7"
       ],
       "requires": {
-        "foxdalas-dashboard-service": "0.1.15"
+        "foxdalas-dashboard-service": "0.1.16"
       }
     },
     {

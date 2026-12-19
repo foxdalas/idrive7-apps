@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "foxdalas_dashboard",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "tree": "package",
   "modules": [
     "src/dashboard.js",
@@ -25,7 +25,11 @@
     "src/lanes.js",
     "src/native_guidance.js",
     "src/route_identity.js",
-    "src/capture_save.js"
+    "src/capture_save.js",
+    "src/log_share.js",
+    "src/share_qr.js",
+    "src/qr.js",
+    "src/qrcodegen.js"
   ],
   "sdk": [
     "oap-sdk/src/core/OnlineApp.js",

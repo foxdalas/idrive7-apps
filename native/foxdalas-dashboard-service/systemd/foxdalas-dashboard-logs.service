@@ -1,0 +1,14 @@
+[Unit]
+Description=Dashboard temporary hotspot diagnostic download
+Requires=foxdalas-dashboard-logs.socket
+After=foxdalas-dashboard-logs.socket
+[Service]
+User=root
+Group=root
+ExecStart=/usr/bin/node /var/opt/foxdalas-dashboard-service/current/logs/server.js
+ExecStopPost=/usr/bin/node /var/opt/foxdalas-dashboard-service/current/logs/cleanup.js
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+Restart=on-failure
+RestartSec=3

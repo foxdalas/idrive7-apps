@@ -4,6 +4,7 @@
 test: dashboard-test patch-test
 
 dashboard-test:
+	node test/log_share.js
 	node test/store_package.js
 	node test/store_target.js
 	node test/store_install.js

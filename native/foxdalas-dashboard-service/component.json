@@ -1,7 +1,7 @@
 {
   "id": "foxdalas-dashboard-service",
   "kind": "tool",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "title": "Dashboard service",
   "description": "Installed automatically with Dashboard; disabled until explicitly enabled in the app.",
   "requires": {
@@ -23,6 +23,21 @@
     "deactivate"
   ],
   "files": [
+    {
+      "path": "logs/server.js",
+      "from": "logs/server.js",
+      "mode": "0644"
+    },
+    {
+      "path": "logs/share.js",
+      "from": "logs/share.js",
+      "mode": "0644"
+    },
+    {
+      "path": "logs/firewall.js",
+      "from": "logs/firewall.js",
+      "mode": "0644"
+    },
     {
       "path": "hook.js",
       "from": "hook.js",
@@ -152,9 +167,22 @@
       "path": "template/manifest.json",
       "from": "template/manifest.json",
       "mode": "0644"
+    },
+    {
+      "path": "logs/cleanup.js",
+      "from": "logs/cleanup.js",
+      "mode": "0644"
     }
   ],
   "units": [
+    {
+      "name": "foxdalas-dashboard-logs.socket",
+      "from": "systemd/foxdalas-dashboard-logs.socket"
+    },
+    {
+      "name": "foxdalas-dashboard-logs.service",
+      "from": "systemd/foxdalas-dashboard-logs.service"
+    },
     {
       "name": "carplay-research-control.service",
       "from": "systemd/carplay-research-control.service"
@@ -175,7 +203,12 @@
       "from": "systemd/90-dashboard-research.conf"
     }
   ],
-  "enable": [],
+  "enable": [
+    {
+      "unit": "foxdalas-dashboard-logs.socket",
+      "target": "sockets.target"
+    }
+  ],
   "restart": [],
   "keepRunning": true
 }

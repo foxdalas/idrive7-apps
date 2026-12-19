@@ -10,7 +10,9 @@ const monitor = require('./monitor.js').create(refresh);
 const patchControl = require('./patch_control.js').create(refresh);
 let hidden = false;
 let display = null;
-let captureMessage='Save diagnostic log';
+let captureMessage='Save and share diagnostics';
+const sharing=require('./log_share.js').create(refresh);
+const shareQr=require('./share_qr.js').create();
 
 // Bound explicitly by the host. A missing provider keeps the page offline.
 function attach(sink, clock, lifetime, plan) {
@@ -81,8 +83,8 @@ let sent = {};
 function refresh() {
   updates = updates.then(async () => {
     if (closed) return;
-    const rows = Object.assign({heading: 'Dashboard 0.1.15'}, monitor.rows(),
-      {patchStatus:patchControl.text(),nativeVideo:patchControl.videoText(),patchEnable:'Enable patch',patchDisable:'Disable patch',saveCapture:captureMessage});
+    const rows = Object.assign({heading: 'Dashboard 0.1.16'}, monitor.rows(),
+      {patchStatus:patchControl.text(),nativeVideo:patchControl.videoText(),patchEnable:'Enable patch',patchDisable:'Disable patch',saveCapture:captureMessage,shareAddress:sharing.text(),stopSharing:'Stop sharing'});
     for (const pair of [['patchEnable',patchControl.canEnable()],['patchDisable',patchControl.canDisable()]]) {
       const button=app.rhmiApplication.getByName(pair[0]);
       if(button.setEnabled) await button.setEnabled(pair[1]);
@@ -98,6 +100,8 @@ function refresh() {
       }
     }));
     if (!closed && app.rhmiApplication.flush) await app.rhmiApplication.flush();
+    if(!closed&&sharing.url()!==null)await shareQr.show(app.rhmiApplication,sharing.url());
+    else if(!closed&&mapped)await shareQr.show(app.rhmiApplication,null);
     Object.assign(sent, delivered);
   }).catch(report);
   return updates;
@@ -133,7 +137,8 @@ async function start() {
       report(error);
     }
     // A shutdown listener takes over bundle cleanup in OnlineApp 24.10.2.
-    updates.then(() => app.destroyBundles()).catch(report);
+    sharing.stop();
+    updates.then(async () => {await shareQr.close(app.rhmiApplication);await app.destroyBundles();}).catch(report);
   });
   await app.start();
   if (closed) return;
@@ -150,9 +155,10 @@ async function start() {
   if (!home || !Number.isInteger(home.getId())) throw new Error('Missing DashboardHome state');
   ui.getByName('patchEnable').on('action',()=>patchControl.enable());
   ui.getByName('patchDisable').on('action',()=>patchControl.disable());
-  ui.getByName('saveCapture').on('action',()=>{
+  ui.getByName('stopSharing').on('action',()=>sharing.stop());
+  ui.getByName('saveCapture').on('action',async()=>{
     if(closed||hidden)return;
-    try{captureMessage='Saved  /  '+require('./capture_save.js').save(monitor.exportDiagnostics());}
+    try{const capture=monitor.exportDiagnostics();captureMessage='Saved  /  '+require('./capture_save.js').save(capture);await sharing.save(capture);}
     catch(error){captureMessage='Save failed  /  '+String(error.message||error).slice(0,120);}
     refresh();
   });

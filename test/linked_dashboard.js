@@ -65,7 +65,7 @@ function load(id) {
   if (cache[id]) return cache[id];
   const m = modules[id];
   const mod = {exports:{}};
-  new Function('require','module','exports',m.body)(name=>load(m.deps[name]),mod,mod.exports);
+  new Function('require','module','exports',m.body)(name=>['fs','path','os','crypto','zlib','net'].includes(name)?require(name):load(m.deps[name]),mod,mod.exports);
   cache[id] = mod.exports;
   return mod.exports;
 }
@@ -77,7 +77,7 @@ async function run() {
   assert.strictEqual(reads,5);
   assert(rows.sourceStatus.text.includes('CAR PLAY'));
   assert(rows.video.text.includes('Subscription failed'));
-  assert.strictEqual(Object.keys(rows).length,17);
+  assert.strictEqual(Object.keys(rows).length,19);
   app.emit('shutdown');
   await tick();
   assert.strictEqual(closed,1);
