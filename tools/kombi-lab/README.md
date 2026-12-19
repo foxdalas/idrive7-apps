@@ -328,3 +328,11 @@ node test/kombi_lab_browser.js /private/tmp/kombi-lab/playback.html
 Tests cover production cue parity, lane/cue expiry, compact mode, mismatched route/binding identity,
 import isolation, graph descendants/cycles/inventory identity, embedded fonts, sidecar round trips,
 and preserving the independence of static native frames and the dynamic cue component.
+
+## Native navigation control investigation
+
+The graphics alone do not describe activation conditions. For the separately
+extracted SWFL 5c58 application segments, `native_image.py` unpacks the observed
+160_002_002 eMMCboot LZ4 records and indexes navigation/slot names without executing
+the firmware. See [the findings and reproduction steps](../../docs/KOMBI-NATIVE-EXTENSION.md).
+The index does not establish a live signal binding or authorize any patch offset.

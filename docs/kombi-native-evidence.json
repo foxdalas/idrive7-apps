@@ -1,0 +1,670 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "file": "swfl_00005c58_d2000000.bin",
+      "bytes": 1048576,
+      "sha256": "937c5da65dc227dd2d178361eebe74e62cac6c860c527ce9af5b56a9ffe48fdf"
+    },
+    {
+      "file": "swfl_00005c58_d2100000.bin",
+      "bytes": 1048576,
+      "sha256": "6b92573ebcd133d193472b26cac4d6f6eda776b5a823b6e088c542e3e3043513"
+    },
+    {
+      "file": "swfl_00005c58_d2200000.bin",
+      "bytes": 14680064,
+      "sha256": "4e5433ede7a1e39b1e5bf373dc1d945bf6c21bcb50ae70a00d247f0e2faa0b09"
+    },
+    {
+      "file": "swfl_00005c58_d3000000.bin",
+      "bytes": 16777216,
+      "sha256": "0f9e910caece38f914bd44ec42b33d6f27580cb0b6081cc422f1634fb8e069ca"
+    }
+  ],
+  "records": [
+    {
+      "index": 0,
+      "offset": 3620,
+      "address": 1048576,
+      "compressedBytes": 194433,
+      "bytes": 376075,
+      "memoryBytes": 376075,
+      "opaqueFlags": 4,
+      "file": "000_00100000.bin",
+      "sha256": "e42024e5e635e6b5a85bbaa569718d29333c406966bab107fc5f3b8a88c192e5"
+    },
+    {
+      "index": 1,
+      "offset": 198056,
+      "address": 1424651,
+      "compressedBytes": 6,
+      "bytes": 5,
+      "memoryBytes": 5,
+      "opaqueFlags": 20,
+      "file": "001_0015bd0b.bin",
+      "sha256": "02335637b84c50d427c080e7646e09f6fc69c94249d7a1893dab9a775f2191ab"
+    },
+    {
+      "index": 2,
+      "offset": 198064,
+      "address": 1424656,
+      "compressedBytes": 104,
+      "bytes": 121,
+      "memoryBytes": 121,
+      "opaqueFlags": 36,
+      "file": "002_0015bd10.bin",
+      "sha256": "014e236e483e7525191d175c42c600be76d2afa1ab0815bdf75a43800ab0025c"
+    },
+    {
+      "index": 3,
+      "offset": 198168,
+      "address": 1424800,
+      "compressedBytes": 13747,
+      "bytes": 59952,
+      "memoryBytes": 59952,
+      "opaqueFlags": 52,
+      "file": "003_0015bda0.bin",
+      "sha256": "41a5be9ca0c8de8ca9286526966e1a4359ecdddb475d2b61078d9d5652f3c1a8"
+    },
+    {
+      "index": 4,
+      "offset": 211916,
+      "address": 1486848,
+      "compressedBytes": 11355,
+      "bytes": 73968,
+      "memoryBytes": 73968,
+      "opaqueFlags": 20,
+      "file": "004_0016b000.bin",
+      "sha256": "2ecc12235ab53543aa135a96449626bcc2bb6c596b7537f9071ecc2ff50106e7"
+    },
+    {
+      "index": 5,
+      "offset": 223272,
+      "address": 1560816,
+      "compressedBytes": 1061,
+      "bytes": 2896,
+      "memoryBytes": 2896,
+      "opaqueFlags": 36,
+      "file": "005_0017d0f0.bin",
+      "sha256": "0d7cc17ad2d1c2799eaaabb3ddda8c5ee3e5456520dca09d4b9e7b177de9719a"
+    },
+    {
+      "index": 6,
+      "offset": 224336,
+      "address": 512237568,
+      "compressedBytes": 69771,
+      "bytes": 123176,
+      "memoryBytes": 123176,
+      "opaqueFlags": 36,
+      "file": "006_1e882000.bin",
+      "sha256": "2c92571b9732a4bf23ddf7db5fddea162f37231781b5ace413c395a8f9348eba"
+    },
+    {
+      "index": 7,
+      "offset": 294108,
+      "address": 512364544,
+      "compressedBytes": 260,
+      "bytes": 836,
+      "memoryBytes": 836,
+      "opaqueFlags": 20,
+      "file": "007_1e8a1000.bin",
+      "sha256": "fba2681d64eea83ac7edeaad4c01abafbc393e60fe81178c08e388db6ee7f922"
+    },
+    {
+      "index": 8,
+      "offset": 294368,
+      "address": 512552960,
+      "compressedBytes": 145,
+      "bytes": 237,
+      "memoryBytes": 237,
+      "opaqueFlags": 20,
+      "file": "008_1e8cf000.bin",
+      "sha256": "834ac366444db8f7ffeea55e3d5ffe3168b2e48c43d9ce14737565796fa6d426"
+    },
+    {
+      "index": 9,
+      "offset": 294516,
+      "address": 512557056,
+      "compressedBytes": 1276274,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 20,
+      "file": "009_1e8d0000.bin",
+      "sha256": "87adae2e7d48665dcab914cc8adb66e69636b110f471935b494477121eab2e2a"
+    },
+    {
+      "index": 10,
+      "offset": 1570792,
+      "address": 515702784,
+      "compressedBytes": 1353200,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 52,
+      "file": "010_1ebd0000.bin",
+      "sha256": "1658bd8b3a9d53307f64672a75d9d22e691e89b0cd2116fc3eb72e5e40512456"
+    },
+    {
+      "index": 11,
+      "offset": 2923992,
+      "address": 518848512,
+      "compressedBytes": 1505059,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 36,
+      "file": "011_1eed0000.bin",
+      "sha256": "0794956e2496078638b75d578642077f1198063a100b972d849ad7deb269467d"
+    },
+    {
+      "index": 12,
+      "offset": 4429052,
+      "address": 521994240,
+      "compressedBytes": 1101099,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 4,
+      "file": "012_1f1d0000.bin",
+      "sha256": "1959f9b14e782183a2c59184f7883e78386e409394817fc58ae40514d8c6ada3"
+    },
+    {
+      "index": 13,
+      "offset": 5530152,
+      "address": 525139968,
+      "compressedBytes": 1321934,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 20,
+      "file": "013_1f4d0000.bin",
+      "sha256": "2122eb10004ec9745c19a33acff859f38065ba28590954972e1b06541890aad6"
+    },
+    {
+      "index": 14,
+      "offset": 6852088,
+      "address": 528285696,
+      "compressedBytes": 1090060,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 4,
+      "file": "014_1f7d0000.bin",
+      "sha256": "e89877bccc8d68ba8afdaefb7daddd35f73005252b373836bbfbf4e3ad6e383f"
+    },
+    {
+      "index": 15,
+      "offset": 7942148,
+      "address": 531431424,
+      "compressedBytes": 429738,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 52,
+      "file": "015_1fad0000.bin",
+      "sha256": "023949ea54fc1bfa63d3dab6833a8b9df7fa22a1be35d556df1010b7f25faf49"
+    },
+    {
+      "index": 16,
+      "offset": 8371888,
+      "address": 534577152,
+      "compressedBytes": 534503,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 36,
+      "file": "016_1fdd0000.bin",
+      "sha256": "f10cf912f562fdf9794268468c10177e81365d41eb67c26c91327f448bbc6f51"
+    },
+    {
+      "index": 17,
+      "offset": 8906392,
+      "address": 537722880,
+      "compressedBytes": 590961,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 52,
+      "file": "017_200d0000.bin",
+      "sha256": "81386eef0a48c47b26c9f51ec3cd379af39c476d833f95ff934b1fd9cdd85f06"
+    },
+    {
+      "index": 18,
+      "offset": 9497356,
+      "address": 540868608,
+      "compressedBytes": 638631,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 36,
+      "file": "018_203d0000.bin",
+      "sha256": "54b2fd92d5e3beb84a8163a47092fbde61486e82ca1b47d713a037b119af9932"
+    },
+    {
+      "index": 19,
+      "offset": 10135988,
+      "address": 544014336,
+      "compressedBytes": 1003042,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 4,
+      "file": "019_206d0000.bin",
+      "sha256": "ffce8b1f51d2dccb8f48b27d7b080ca0660c7e0c252e0f20f147e719ab568c93"
+    },
+    {
+      "index": 20,
+      "offset": 11139032,
+      "address": 547160064,
+      "compressedBytes": 189433,
+      "bytes": 1647168,
+      "memoryBytes": 1647168,
+      "opaqueFlags": 52,
+      "file": "020_209d0000.bin",
+      "sha256": "1990115ca99bfcd6ada7096c951cbfe6b461887cb815fb48f32c1098d146ed69"
+    },
+    {
+      "index": 21,
+      "offset": 11328468,
+      "address": 548810752,
+      "compressedBytes": 5715,
+      "bytes": 1441792,
+      "memoryBytes": 1441792,
+      "opaqueFlags": 52,
+      "file": "021_20b63000.bin",
+      "sha256": "f142f258f9f89f423d1d9215ff523efb84d9c5f5472bada75f58356f8366d556"
+    },
+    {
+      "index": 22,
+      "offset": 11334184,
+      "address": 550252544,
+      "compressedBytes": 490918,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 52,
+      "file": "022_20cc3000.bin",
+      "sha256": "c106474203b5eb30fd365785cb4c4df8f8bd97256f3d3ed24e03fefde15f88cd"
+    },
+    {
+      "index": 23,
+      "offset": 11825104,
+      "address": 553398272,
+      "compressedBytes": 293667,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 20,
+      "file": "023_20fc3000.bin",
+      "sha256": "120ed593884ed69cfc7510ed6e50db4d4b54a00974f75a392d158f471238d86f"
+    },
+    {
+      "index": 24,
+      "offset": 12118772,
+      "address": 556544000,
+      "compressedBytes": 275590,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 36,
+      "file": "024_212c3000.bin",
+      "sha256": "5ac395cac4bf96a0bb16cadfedde262df710671c73e9315cd5021b1ec29b7064"
+    },
+    {
+      "index": 25,
+      "offset": 12394364,
+      "address": 559689728,
+      "compressedBytes": 327631,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 20,
+      "file": "025_215c3000.bin",
+      "sha256": "892c6efaf3ab47645694d4f58eaae61732a3a1f922a539c8707d283a5d5a2ff6"
+    },
+    {
+      "index": 26,
+      "offset": 12721996,
+      "address": 562835456,
+      "compressedBytes": 254052,
+      "bytes": 2597700,
+      "memoryBytes": 2597700,
+      "opaqueFlags": 36,
+      "file": "026_218c3000.bin",
+      "sha256": "14878ae3c05c4867f03a452b01bab855cdf5f5cdcc1ed9738d59b7a149d78372"
+    },
+    {
+      "index": 27,
+      "offset": 12976048,
+      "address": 1405943808,
+      "compressedBytes": 224333,
+      "bytes": 399976,
+      "memoryBytes": 399976,
+      "opaqueFlags": 52,
+      "file": "027_53cd0000.bin",
+      "sha256": "99251643ea02f0394f738ff485d61bcec170750045eb57f7a0374969fe97962f"
+    },
+    {
+      "index": 28,
+      "offset": 13200384,
+      "address": 1406345216,
+      "compressedBytes": 487,
+      "bytes": 3276,
+      "memoryBytes": 3276,
+      "opaqueFlags": 20,
+      "file": "028_53d32000.bin",
+      "sha256": "73b992347cc0dadfe9f0ad1d1defb034b565a238a4581f25be7e6fe45e777918"
+    },
+    {
+      "index": 29,
+      "offset": 13200872,
+      "address": 1410600960,
+      "compressedBytes": 441736,
+      "bytes": 874064,
+      "memoryBytes": 874064,
+      "opaqueFlags": 20,
+      "file": "029_54141000.bin",
+      "sha256": "00d437737e04b62dbecbc51a18f513b87b1b3ca9b447f34c6f2b9dc6e8b5ce2e"
+    },
+    {
+      "index": 30,
+      "offset": 13642608,
+      "address": 1411477504,
+      "compressedBytes": 8121,
+      "bytes": 13692,
+      "memoryBytes": 13692,
+      "opaqueFlags": 36,
+      "file": "030_54217000.bin",
+      "sha256": "4c8d6e259070c224e2532c27216719b82f74ae49889e5a9d180f5a99dafe69fe"
+    },
+    {
+      "index": 31,
+      "offset": 13650732,
+      "address": 1437261824,
+      "compressedBytes": 1014651,
+      "bytes": 2402568,
+      "memoryBytes": 2402568,
+      "opaqueFlags": 36,
+      "file": "031_55aae000.bin",
+      "sha256": "33cddef794c9b202c85afc53de807b7e1ce2fc695f7966785d07a960ea628d2c"
+    },
+    {
+      "index": 32,
+      "offset": 14665384,
+      "address": 1439666176,
+      "compressedBytes": 2700,
+      "bytes": 14724,
+      "memoryBytes": 14724,
+      "opaqueFlags": 52,
+      "file": "032_55cf9000.bin",
+      "sha256": "09311cf40ff24ad7b7b4ba481b24bf7f2f254bd4181fa74a52082ffa494b69c8"
+    },
+    {
+      "index": 33,
+      "offset": 14668084,
+      "address": 1456656384,
+      "compressedBytes": 247,
+      "bytes": 349,
+      "memoryBytes": 349,
+      "opaqueFlags": 52,
+      "file": "033_56d2d000.bin",
+      "sha256": "a777fdfba7f023bac2418644ef5f12aebd1827fcdd715125516e65206b06005f"
+    },
+    {
+      "index": 34,
+      "offset": 14668332,
+      "address": 1456660480,
+      "compressedBytes": 50679,
+      "bytes": 89768,
+      "memoryBytes": 89768,
+      "opaqueFlags": 52,
+      "file": "034_56d2e000.bin",
+      "sha256": "4f811bcd0edd9535fe1dbde716453e1103b19bb2cbb015f1e9efd31571fbcf8c"
+    },
+    {
+      "index": 35,
+      "offset": 14719012,
+      "address": 1456750592,
+      "compressedBytes": 235,
+      "bytes": 644,
+      "memoryBytes": 644,
+      "opaqueFlags": 52,
+      "file": "035_56d44000.bin",
+      "sha256": "a84a257d117ef81cd088c99dc6ed89a81d7ca5f1fc7f7d88d4ae9991e171ef18"
+    },
+    {
+      "index": 36,
+      "offset": 14719248,
+      "address": 1456910336,
+      "compressedBytes": 129131,
+      "bytes": 254920,
+      "memoryBytes": 254920,
+      "opaqueFlags": 52,
+      "file": "036_56d6b000.bin",
+      "sha256": "e092e1428565fe9400a9977353fbec56762f5ca85700402b4e98decec812feda"
+    },
+    {
+      "index": 37,
+      "offset": 14848380,
+      "address": 1457168384,
+      "compressedBytes": 290,
+      "bytes": 788,
+      "memoryBytes": 788,
+      "opaqueFlags": 4,
+      "file": "037_56daa000.bin",
+      "sha256": "a16d345deaf683b8fb7e18d885e02deef836e3b9c37bb87fd0be1c4bec709602"
+    },
+    {
+      "index": 38,
+      "offset": 14848672,
+      "address": 1465581568,
+      "compressedBytes": 162740,
+      "bytes": 324224,
+      "memoryBytes": 324224,
+      "opaqueFlags": 4,
+      "file": "038_575b0000.bin",
+      "sha256": "1e2f42957cdd6dccb0155a38dbb0535410613affee624727d898acd3f01a2ad3"
+    },
+    {
+      "index": 39,
+      "offset": 15011412,
+      "address": 1465909248,
+      "compressedBytes": 1755,
+      "bytes": 3732,
+      "memoryBytes": 3732,
+      "opaqueFlags": 52,
+      "file": "039_57600000.bin",
+      "sha256": "80bda7e9b17fcb79f75d533c49e906476888cd5d97140c5b7ccc46456b1421b0"
+    },
+    {
+      "index": 40,
+      "offset": 15013168,
+      "address": 1470332928,
+      "compressedBytes": 259344,
+      "bytes": 470624,
+      "memoryBytes": 470624,
+      "opaqueFlags": 52,
+      "file": "040_57a38000.bin",
+      "sha256": "bfefad970f8606b4891109f2f84e02e8e8dc946044a9bf6b2a869435eb9f61c4"
+    },
+    {
+      "index": 41,
+      "offset": 15272512,
+      "address": 1470803968,
+      "compressedBytes": 5236,
+      "bytes": 16932,
+      "memoryBytes": 16932,
+      "opaqueFlags": 4,
+      "file": "041_57aab000.bin",
+      "sha256": "9d5006a5c14a3106c15f519a362fa5fec680c40be48b502775def69c71aa670a"
+    },
+    {
+      "index": 42,
+      "offset": 15277748,
+      "address": 1476407296,
+      "compressedBytes": 1366097,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 4,
+      "file": "042_58003000.bin",
+      "sha256": "1b984e7044e71c3a4a9846a2ebd64bdef422f3da98464c07a53b28d8b4195176"
+    },
+    {
+      "index": 43,
+      "offset": 16643848,
+      "address": 1479553024,
+      "compressedBytes": 1119623,
+      "bytes": 3145728,
+      "memoryBytes": 3145728,
+      "opaqueFlags": 20,
+      "file": "043_58303000.bin",
+      "sha256": "eb77e8dec17738c41c4d06062d1325d11aa5a53891404a3de354f403d024698c"
+    },
+    {
+      "index": 44,
+      "offset": 17763472,
+      "address": 1482698752,
+      "compressedBytes": 43327,
+      "bytes": 508952,
+      "memoryBytes": 508952,
+      "opaqueFlags": 52,
+      "file": "044_58603000.bin",
+      "sha256": "5108f41f90d5808744b3c7b9282943ecbebb312412133b14f346d12f79cdc2c5"
+    },
+    {
+      "index": 45,
+      "offset": 17806800,
+      "address": 1483210752,
+      "compressedBytes": 473,
+      "bytes": 1936,
+      "memoryBytes": 1936,
+      "opaqueFlags": 52,
+      "file": "045_58680000.bin",
+      "sha256": "5b9d7a9532f8d21e6c4ce72c97d513d8a05bed3a915a3fdd9ce777c699f99665"
+    },
+    {
+      "index": 46,
+      "offset": 17807276,
+      "address": 1512284160,
+      "compressedBytes": 3969,
+      "bytes": 81273,
+      "memoryBytes": 81273,
+      "opaqueFlags": 52,
+      "file": "046_5a23a000.bin",
+      "sha256": "1f0efc5001487967e3d557f7d5da9db4ed15f89d13774add3cdacab2c5e730ab"
+    },
+    {
+      "index": 47,
+      "offset": 17811248,
+      "address": 1512365440,
+      "compressedBytes": 2094,
+      "bytes": 6992,
+      "memoryBytes": 6992,
+      "opaqueFlags": 52,
+      "file": "047_5a24dd80.bin",
+      "sha256": "a1e69b53bde4488be621d60dfe88e0984a2b52d3aeb90fbe9d3dbedab3ce2490"
+    }
+  ],
+  "matches": [
+    {
+      "tableAddress": "0x1ffdc970",
+      "text": "ReducedGuidingMode"
+    },
+    {
+      "tableAddress": "0x1ffdc984",
+      "text": "NaviBBComingRoad.Opacity"
+    },
+    {
+      "tableAddress": "0x1ffdc9a0",
+      "text": "NaviBBLaneGuiding.Opacity"
+    },
+    {
+      "tableAddress": "0x1ffdc9bc",
+      "text": "NaviBBGuidingLabels.Opacity"
+    },
+    {
+      "tableAddress": "0x200cff03",
+      "text": "Logic_DCSM_Map.r.Logic.Allowed.DCSM_Map_Logic_Disallowed"
+    },
+    {
+      "tableAddress": "0x200cff3c",
+      "text": "Logic_DCSM_Map.r.Logic.Allowed.DCSM_Map_Logic_Allowed"
+    },
+    {
+      "tableAddress": "0x200cff72",
+      "text": "Logic_DCSM_Map.r.Logic.Unlocked.DCSM_Map_Logic_Locked"
+    },
+    {
+      "tableAddress": "0x200cffa8",
+      "text": "Logic_DCSM_Map.r.Logic.Unlocked.DCSM_Map_Logic_Unlocked"
+    },
+    {
+      "tableAddress": "0x200cffe0",
+      "text": "Logic_DCSM_Map.r.Logic.Shown.DCSM_Map_Logic_Hidden"
+    },
+    {
+      "tableAddress": "0x200d0013",
+      "text": "Logic_DCSM_Map.r.Logic.Shown.DCSM_Map_Logic_Shown"
+    },
+    {
+      "tableAddress": "0x200da5f9",
+      "text": "WS_DCSM_Map.r.WS.Availability.DCSM_Map_Disable"
+    },
+    {
+      "tableAddress": "0x200da628",
+      "text": "WS_DCSM_Map.r.WS.Availability.DCSM_Map_Enable"
+    },
+    {
+      "tableAddress": "0x200da656",
+      "text": "WS_DCSM_Map.r.WS.LoadAssets.DCSM_Map_Waiting_for_Assets"
+    },
+    {
+      "tableAddress": "0x200da68e",
+      "text": "WS_DCSM_Map.r.WS.LoadAssets.DCSM_Map_Assets_Loaded"
+    },
+    {
+      "tableAddress": "0x200da6c1",
+      "text": "WS_DCSM_Map.r.WS.DcsmLock.DCSM_Map_Unlocked"
+    },
+    {
+      "tableAddress": "0x200da6ed",
+      "text": "WS_DCSM_Map.r.WS.DcsmLock.DCSM_Map_Locked"
+    },
+    {
+      "tableAddress": "0x200da717",
+      "text": "WS_DCSM_Map.r.WS.Activability.DCSM_Map_not_Activable"
+    },
+    {
+      "tableAddress": "0x200da74c",
+      "text": "WS_DCSM_Map.r.WS.Activability.DCSM_Map_Activable"
+    },
+    {
+      "tableAddress": "0x200da77d",
+      "text": "WS_DCSM_Map.r.WS.Visibility.DCSM_Map_Hidden"
+    },
+    {
+      "tableAddress": "0x200da7a9",
+      "text": "WS_DCSM_Map.r.WS.Visibility.DCSM_Map_Shown"
+    },
+    {
+      "tableAddress": "0x200da7d4",
+      "text": "WS_DCSM_Map.r.WS.JunctionViewLock.DCSM_Map_Junction_Unlocked"
+    },
+    {
+      "tableAddress": "0x200da811",
+      "text": "WS_DCSM_Map.r.WS.JunctionViewLock.DCSM_Map_Junction_Locked"
+    },
+    {
+      "tableAddress": "0x201147a1",
+      "text": "HmiDCSM_LaneGuiding_Lock"
+    },
+    {
+      "tableAddress": "0x201147ba",
+      "text": "HmiDCSM_LaneGuiding_UnlockExtended"
+    },
+    {
+      "tableAddress": "0x201147dd",
+      "text": "HmiDCSM_LaneGuiding_UnlockReduced"
+    },
+    {
+      "tableAddress": "0x2011484b",
+      "text": "HmiDCSM_Map_Lock"
+    },
+    {
+      "tableAddress": "0x2011485c",
+      "text": "HmiDCSM_Map_Unlock"
+    },
+    {
+      "tableAddress": "0x2011486f",
+      "text": "HmiDCSM_Map_UnlockWithoutJunction"
+    }
+  ],
+  "limitation": "Static names only. Conditions, runtime addresses and signal bindings unverified."
+}
