@@ -7,6 +7,10 @@ const spec = require(app + 'mgu-app.json');
 const meta = require(app + 'package/package.json');
 const ui = require(app + 'package/rhmiData/application.json').application;
 const lock = require(app + 'package/npm-shrinkwrap.json');
+const manifest = require(app + 'package/manifest.json');
+const streamService = 'de.bmw.infotainment.navigation.projectedmodeguiding.ProjectedModeGuiding';
+assert.deepStrictEqual(manifest.proxies[streamService], {instances:['Main_Instance'],
+  attributes:{}, broadcasts:['streamCommandChanged'], methods:[]});
 assert.strictEqual(spec.version, meta.version);
 assert.strictEqual(ui.version, meta.version);
 assert.strictEqual(spec.id, meta.name);
@@ -21,6 +25,7 @@ if (process.argv[2]) {
     assert.strictEqual(list.filter(f=>f===name).length, 1, name);
   const read = name => JSON.parse(execFileSync('tar',['-xOzf',file,name], {encoding:'utf8'}));
   assert.deepStrictEqual(read('npm-shrinkwrap.json'),lock);
+  assert.deepStrictEqual(read('manifest.json').proxies[streamService],manifest.proxies[streamService]);
   assert.strictEqual(read('package.json').version,lock.version);
   assert.strictEqual(read('package.json').name,lock.name);
 }

@@ -1,4 +1,4 @@
-# Dashboard 0.1.13 for BMW iDrive 7
+# Dashboard 0.1.14 for BMW iDrive 7
 
 Add `foxdalas/idrive-apps` as a source in [MGU Store](https://github.com/robertnisipeanu/mgu-store#using-the-store) and select **Branch → dashboard**. The store builds Dashboard with a compatible local OAP SDK. BMW software is not included.
 
@@ -6,15 +6,15 @@ Add `foxdalas/idrive-apps` as a source in [MGU Store](https://github.com/robertn
 
 Open Dashboard before starting a route on the phone. Keep Dashboard visible. Wait for the read counter to advance, start guidance, wait for two more reads and end guidance. A short video of this single screen captures the sequence. Navigation observations require no button presses. The separate patch-control rows are described below.
 
-The navigation rows show the navigation provider and state, three flags, projected video and subscription status, last stream command, last requested dimensions, current native maneuver, detailed geometry, lane observations and latest navigation read time with sequence number. Times use the runtime clock.
+The navigation rows show the navigation provider and state, three flags, unknown projected video status and stream subscription status, last stream command, last requested dimensions, current native maneuver, detailed geometry, lane observations and latest navigation read time with sequence number. Times use the runtime clock.
 
-The navigation fields and video status are sampled independently with a two-second delay after each read cycle. A missed or late value stays unknown. The last requested size survives a stop event. Historical values remain in memory until the app shuts down. Hiding Dashboard stops the reads and subscription. Reopening resumes them. Events occurring while hidden can be missed.
+The navigation fields are sampled with a two-second delay after each read cycle; stream commands arrive through a separate subscription. A missed or late value stays unknown. The last requested size survives a stop event. Historical values remain in memory until the app shuts down. Hiding Dashboard stops the reads and subscription. Reopening resumes them. Events occurring while hidden can be missed.
 
 ## Scope
 
-Dashboard listens for streamCommandChanged on ProjectedModeGuiding Main_Instance and reads videoStatus. Listening means that the subscription resolved. Neither a request nor VALID confirms a visible map, frame access or permission to draw. No stream is requested and no cluster output is enabled.
+Dashboard listens for streamCommandChanged on ProjectedModeGuiding Main_Instance without requiring or reading videoStatus. Listening means that the subscription resolved. Video status remains unknown; stream commands do not confirm a visible map, frame access or permission to draw. Separately installed native service telemetry remains available in the Native video row. No stream is requested and no cluster output is enabled.
 
-The 036_010_004 reference catalogue confirms the instance, event structure and getter. Both reviewed CDC builds declare the broadcast. Neither lists the videoStatus field. Version 0.1.5 showed manual navigation reads on one MGU. The 0.1.13 layout, automatic reads and projected video interface still need target validation.
+The 036_010_004 reference catalogue confirms the instance, event structure and getter. Both reviewed CDC builds declare the broadcast but neither lists the videoStatus field. A target rejected installation of 0.1.13 because its manifest required that field; 0.1.14 removes this dependency and the runtime getter. Version 0.1.5 showed manual navigation reads on one MGU. The 0.1.14 installation, layout and automatic reads still need target validation.
 
 ## Offline verification
 

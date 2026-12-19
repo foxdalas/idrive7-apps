@@ -86,7 +86,7 @@ const fake = {buildTypedProxy: async (service,instance) => {
   if (service.endsWith('.ProjectedModeGuiding')) {
     assert.strictEqual(instance,'Main_Instance');
     return {init:done,waitUntilAvailable:done,shutdown:async()=>{streamClosed++;},
-      videoStatus:{getValue:async()=>({streamStatusState:2})},
+      get videoStatus() { throw Error('Unsupported videoStatus'); },
       streamCommandChanged:{subscribe:async fn=>{receive=fn;return 0;},unsubscribe:done}};
   }
   const proxy = {init:done,waitUntilAvailable:done,shutdown:done};
@@ -150,7 +150,7 @@ async function test() {
     assert(initial.has(Number(id)), 'Missing initial resource for '+id+' before open');
     assert(labels[id], 'Missing text for '+id+' before open');
   }
-  assert.strictEqual(labels[10],'Dashboard 0.1.13');
+  assert.strictEqual(labels[10],'Dashboard 0.1.14');
   function output() {
     return require('util').inspect(updates,{depth:10,maxArrayLength:null});
   }
@@ -175,7 +175,7 @@ async function test() {
   assert(patchRequests.includes('disable'));
   assert(output().includes('Patch  /  Disabled'));
   assert(output().includes('Native video  /  shown  /  Frame 100'));
-  assert(output().includes('Video  /  VALID  /  Listening'));
+  assert(output().includes('Video  /  unknown  /  Listening'));
   receive({streamCommand:{requestStream:{config:{renderSize:{horizontalSize:1088,verticalSize:480}}}}});
   await tick();
   assert(output().includes('1088x480'));

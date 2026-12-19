@@ -106,9 +106,7 @@
       "instances": [
         "Main_Instance"
       ],
-      "attributes": {
-        "videoStatus": "r"
-      },
+      "attributes": {},
       "broadcasts": [
         "streamCommandChanged"
       ],

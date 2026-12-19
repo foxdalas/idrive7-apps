@@ -3,7 +3,7 @@ const assert = require('assert');
 const {listen, command, service} = require('../apps/foxdalas_dashboard/src/stream');
 const tick = () => new Promise(resolve=>setImmediate(resolve));
 const entry = require('../apps/foxdalas_dashboard/package/manifest.json').proxies[service];
-assert.deepStrictEqual(entry,{instances:['Main_Instance'],methods:[],attributes:{videoStatus:'r'},
+assert.deepStrictEqual(entry,{instances:['Main_Instance'],methods:[],attributes:{},
   broadcasts:['streamCommandChanged']});
 const config = {renderSize:{horizontalSize:800,verticalSize:480}};
 assert.strictEqual(command({resizeStream:{config}}),'Resize 800x480');
@@ -17,16 +17,15 @@ async function run() {
   const proxy = {init:async()=>{},waitUntilAvailable:async()=>{},
     shutdown:async()=>{closed++;},
     streamCommandChanged:{subscribe:async fn=>{send=fn;return 0;},unsubscribe:async id=>{unsubscribed=id;}},
-    videoStatus:{getValue:()=>new Promise(resolve=>{finish=resolve;})}};
+    get videoStatus() { throw Error('Unsupported field must not be accessed'); }};
   const session = listen(v=>seen.push(v),async()=>proxy);
   await tick();
   send({stopStream:{}});
   session.close();
   session.close();
   send({resizeStream:{}});
-  finish({streamStatusState:'VALID'});
   await tick();
-  assert.deepStrictEqual(seen,['Listening','Stop']);
+  assert.deepStrictEqual(seen,['Video unknown','Listening','Stop']);
   assert.strictEqual(unsubscribed,0);
   assert.strictEqual(closed,1);
   const late = listen(v=>seen.push(v),()=>new Promise(resolve=>{finish=resolve;}));

@@ -1,6 +1,5 @@
 'use strict';
 
-const {readNavigationStatus} = require('./navigation_status.js');
 const service = 'de.bmw.infotainment.navigation.projectedmodeguiding.ProjectedModeGuiding';
 
 // A requested canvas does not imply delivered frames or display ownership.
@@ -19,29 +18,15 @@ function command(event) {
 }
 
 function listen(emit, build) {
-  let stopped = false, proxy, timer, watchdog, subscription, previous;
+  let stopped = false, proxy, watchdog, subscription;
   function close() {
     if (stopped) return;
     stopped = true;
-    clearTimeout(timer);
     clearTimeout(watchdog);
     if (!proxy) return;
     if (subscription != null)
       Promise.resolve().then(()=>proxy.streamCommandChanged.unsubscribe(subscription)).catch(()=>{});
     Promise.resolve().then(()=>proxy.shutdown()).catch(()=>{});
-  }
-  async function poll() {
-    let state = 'Error';
-    try {
-      const field = proxy.videoStatus;
-      const result = await readNavigationStatus({ProjectedModeGuiding:{videoStatus:field}},1200);
-      const item = result.ProjectedModeGuiding.videoStatus;
-      state = item.status === 'ok' ? item.value.streamStatusState : item.status;
-    } catch (_) {}
-    if (stopped) return;
-    if (state !== previous) emit('Video ' + state);
-    previous = state;
-    if (!stopped) timer = setTimeout(poll,2000);
   }
   async function connect() {
     if (!build) build = require('oap-sdk/src/someip/someipBuilders').buildTypedProxy;
@@ -52,7 +37,9 @@ function listen(emit, build) {
     await proxy.waitUntilAvailable(1500);
     if (stopped) return;
     clearTimeout(watchdog);
-    poll();
+    // Some supported head units expose the broadcast without videoStatus.
+    // Stream commands alone cannot establish whether video is visible.
+    emit('Video unknown');
     try {
       subscription = await proxy.streamCommandChanged.subscribe(value=>{
         if (!stopped) emit(command(value));
