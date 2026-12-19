@@ -42,6 +42,8 @@ function guidance(data, now) {
       !Number.isInteger(maneuver.remaining) || maneuver.remaining < 0 || maneuver.remaining > 999000)
     return null;
   const turn = {kind:maneuver.kind, meters:maneuver.remaining, road:maneuver.afterRoad};
+  if (maneuver.junction && maneuver.unreliable === false && maneuver.combined === false)
+    turn.junction = maneuver.junction;
   const expires = Math.min(route.expires, maneuver.expires);
   let laneExpiry = expires;
   if (route.showLanes === true && matches(lanes,route,now) && lanes.forTurn === route.next &&

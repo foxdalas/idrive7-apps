@@ -22,6 +22,24 @@ class Dashboard {
     return map.compose(snapshot, this.settings);
   }
 
+  // One display lifetime only. Keep the preview and future attachments intact.
+  withRenderPlan(plan) {
+    if (!plan || plan.target !== 'foxdalas_dashboard/render-v1')
+      throw new Error('Unsupported render plan');
+    const renderer = new Dashboard();
+    const keys = Object.keys(renderer.settings);
+    for (const settings of [plan.before, plan.after]) {
+      if (!settings || Array.isArray(settings) || Object.keys(settings).length !== keys.length ||
+          !keys.every(key => Object.prototype.hasOwnProperty.call(settings, key) &&
+            typeof settings[key] === 'boolean'))
+        throw new Error('Invalid render settings');
+    }
+    if (!keys.every(key => plan.before[key] === this.settings[key]))
+      throw new Error('Stale render plan');
+    for (const key of keys) renderer.settings[key] = plan.after[key];
+    return renderer;
+  }
+
   action(name) {
     if (name === 'guidance') this.settings.guidance = !this.settings.guidance;
     if (name === 'palette') this.settings.night = !this.settings.night;

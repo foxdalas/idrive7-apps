@@ -7,22 +7,26 @@ const entry = '9dd69532-24c1-43cc-a2c7-bc5f8eeafdea';
 const app = new OnlineApp();
 const model = new Dashboard();
 const monitor = require('./monitor.js').create(refresh);
+const patchControl = require('./patch_control.js').create(refresh);
 let hidden = false;
 let display = null;
+let captureMessage='Save diagnostic log';
 
 // Bound explicitly by the host. A missing provider keeps the page offline.
-function attach(sink, clock, lifetime) {
+function attach(sink, clock, lifetime, plan) {
   if (closed) throw new Error('Dashboard has shut down');
-  if (display) display.close();
+  const renderer = plan === undefined ? model : model.withRenderPlan(plan);
   const Display = require('./display.js').Display;
   let status;
-  display = new Display(model, frame => {
+  const next = new Display(renderer, frame => {
     sink(frame);
     if (mapped && !closed && display.last !== status) {
       status = display.last;
       refresh();
     }
   }, clock, lifetime);
+  if (display) display.close();
+  display = next;
   return display;
 }
 // The preview provider reads the sample selected on the RHMI page.
@@ -30,7 +34,7 @@ function currentSample() {
   return require('./controller.js').examples[model.index];
 }
 function previewSettings() {
-  return Object.assign({}, model.settings);
+  return Object.assign({}, display && !display.closed ? display.model.settings : model.settings);
 }
 async function readNavigationStatus(proxies, timeoutMs) {
   if (closed) throw new Error('Dashboard has shut down');
@@ -38,7 +42,13 @@ async function readNavigationStatus(proxies, timeoutMs) {
   if (closed) throw new Error('Dashboard has shut down');
   return result;
 }
-module.exports = {attach, currentSample, previewSettings, readNavigationStatus};
+module.exports = {attach, currentSample, previewSettings, readNavigationStatus, currentManeuver:monitor.currentManeuver,
+  currentLanes:monitor.currentLanes,
+  navigationTime:monitor.now,
+  pipelineStatus:patchControl.pipeline,
+  nativeGuidance:binding => require('./native_guidance.js').build(
+    monitor.maneuverStatus(),monitor.currentLanes(),binding,monitor.now()),
+  maneuverStatus:monitor.maneuverStatus, exportDiagnostics:monitor.exportDiagnostics};
 let closed = false;
 let pending = false;
 let mapped = false;
@@ -61,7 +71,7 @@ function open() {
       if (closed || !/INVALID_UUID/.test(String(error && error.message || error))) throw error;
       await app.rhmiApplication.openState(home);
     }
-    if (!closed && !hidden) monitor.start();
+    if (!closed && !hidden) { monitor.start(); patchControl.start(); }
     if (!closed && app.registerHmiVisible) await app.registerHmiVisible();
   }).catch(report).then(() => { opening = null; });
   return opening;
@@ -71,7 +81,12 @@ let sent = {};
 function refresh() {
   updates = updates.then(async () => {
     if (closed) return;
-    const rows = Object.assign({heading: 'Dashboard 0.1.8'}, monitor.rows());
+    const rows = Object.assign({heading: 'Dashboard 0.1.13'}, monitor.rows(),
+      {patchStatus:patchControl.text(),nativeVideo:patchControl.videoText(),patchEnable:'Enable patch',patchDisable:'Disable patch',saveCapture:captureMessage});
+    for (const pair of [['patchEnable',patchControl.canEnable()],['patchDisable',patchControl.canDisable()]]) {
+      const button=app.rhmiApplication.getByName(pair[0]);
+      if(button.setEnabled) await button.setEnabled(pair[1]);
+    }
     const delivered = {};
     await Promise.all(Object.keys(rows).map(async key => {
       if (closed || sent[key] === rows[key]) return;
@@ -96,12 +111,12 @@ async function start() {
     if (closed || !data) return;
     if (data.visible === false) {
       hidden = true;
-      monitor.stop();
+      monitor.stop(); patchControl.stop();
       if (mapped) refresh();
     }
     if (data.visible === true) {
       hidden = false;
-      if (mapped) { sent = {}; monitor.start(); refresh(); }
+      if (mapped) { sent = {}; monitor.start(); patchControl.start(); refresh(); }
     }
     if (data.visible === false && app.unregisterHmiVisible)
       Promise.resolve().then(() => !closed && app.unregisterHmiVisible()).catch(report);
@@ -111,7 +126,7 @@ async function start() {
   app.on('shutdown', () => {
     if (closed) return;
     closed = true;
-    monitor.stop();
+    monitor.stop(); patchControl.stop();
     try {
       if (display) display.close();
     } catch (error) {
@@ -133,6 +148,14 @@ async function start() {
   if (closed) return;
   home = ui.getByName('DashboardHome');
   if (!home || !Number.isInteger(home.getId())) throw new Error('Missing DashboardHome state');
+  ui.getByName('patchEnable').on('action',()=>patchControl.enable());
+  ui.getByName('patchDisable').on('action',()=>patchControl.disable());
+  ui.getByName('saveCapture').on('action',()=>{
+    if(closed||hidden)return;
+    try{captureMessage='Saved  /  '+require('./capture_save.js').save(monitor.exportDiagnostics());}
+    catch(error){captureMessage='Save failed  /  '+String(error.message||error).slice(0,120);}
+    refresh();
+  });
   await ui.mapEntryState(entry, home);
   if (closed) return;
   await tile.setAvailability('ENABLED');

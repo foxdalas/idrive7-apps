@@ -42,6 +42,10 @@ def contract(catalog):
     guidance = interfaces[NAV + 'guiding.Guidance']['fields']
     projected = interfaces[NAV + 'projectedmodeguiding.ProjectedModeGuiding']
     dart = guidance['conclusiveDart']
+    route = guidance['currentRoute']
+    check('getter' in route and 'notifier' in route, 'No observable route identifier')
+    for field, integer in [('sessionID','UInt32'),('routeHandle','UInt16')]:
+        check(types[member(types,route['dataRef'],field)]['dataRef'] == integer, 'Changed route identifier')
     check('getter' in dart and 'notifier' in dart, 'No observable dart')
     union = member(types, dart['dataRef'], 'maneuver')
     argument, = projected['methods']['updateEventsOnRoute']['inputs']
@@ -50,6 +54,26 @@ def contract(catalog):
     lanes = projected['fields']['currentLaneGuiding']
     check('getter' in lanes and lanes['dataRef'] == guidance['currentLaneGuiding']['dataRef']
           == T+'CurrentLaneGuiding', 'Lane contract changed')
+    for ref, name, expected in [
+        ('CurrentLaneGuiding', 'rows', T+'LaneGuiding'),
+        ('CurrentLaneGuiding', 'carPositionLaneIndex', 'UInt8'),
+        ('LaneGuiding', 'lanes', T+'Lane'),
+        ('LaneGuiding', 'uid', T+'GuidanceEventID'),
+        ('LaneGuiding', 'unreliable', 'Bool'),
+        ('LaneGuiding', 'recommendedCarPositionLaneIndex', 'UInt8'),
+        ('Lane', 'directionToFollow', T+'TurnDirection'),
+        ('Lane', 'directionsToFollow', T+'TurnDirection'),
+        ('Lane', 'otherDirections', T+'TurnDirection'),
+        ('Lane', 'additionalLaneInfo', T+'AdditionalLaneInfo'),
+        ('Lane', 'isHighlighted', 'Bool'),
+    ]:
+        check(member(types, T+ref, name) == expected, 'Changed lane field '+name)
+    check(types[T+'TurnDirection']['items'] == dict(zip(
+        ['NONE','STRAIGHT_ON','LEFT','SLIGHT_LEFT','HARD_LEFT','RIGHT',
+         'SLIGHT_RIGHT','HARD_RIGHT','UTURN_RIGHT','UTURN_LEFT'], range(10))), 'Changed lane directions')
+    check(types[T+'AdditionalLaneInfo']['items'] == dict(zip(
+        ['NONE','ELLIPSIS','BUS','HOV','SCOOTER','BIKE','TOLL_ETC','TOLL_CASH','TOLL_ETC_CASH','BLOCKED'],
+        range(10))), 'Changed additional lane info')
     variants = {}
     for kind, field in [('intersection','direction'), ('branch','branchType'), ('roundabout','exitNumber')]:
         ref = member(types, union, kind)
@@ -62,7 +86,11 @@ def contract(catalog):
         unit = member(types, distance, 'unit')
         check(unit == NAV+'CommonTypes.DistanceUnit', 'Wrong unit namespace')
         variants[kind] = {field: member(types, ref, field).split('.')[-1]}
-    return dict(variants=variants, displayUnits=types[unit]['items'],
+    for kind in ('Branch', 'Intersection'):
+        check(member(types, T+kind, 'detailedGeometry') == T+'ManeuverGeometry',
+              'Unexpected junction type')
+    geometries = types[T+'ManeuverGeometry']['items']
+    return dict(variants=variants, maneuverGeometry=geometries, displayUnits=types[unit]['items'],
                 externalUnits=types[NAV+'externalize.commontypes.CommonTypes.DistanceUnit']['items'],
                 projectedDartField='conclusiveDart' in projected['fields'])
 
@@ -84,7 +112,11 @@ def evidence(data):
     for kind in (b'Branch', b'Intersection', b'Roundabout'):
         check(same(b'fillFormattedDistanceOfOtherGuidancePanel', b'GuidingTypes::'+kind+b']'),
               'Missing panel distance evidence')
-    return dict(converterSignatures=True, updateMarker=b'updateEventsOnRouteAsync' in names,
+    return dict(converterSignatures=True,
+                junctionDiagnostics=all(same(label) for label in
+                    (b'junctionType:', b'junctionElementAngle:', b'junctionElementExitAngle:')),
+                maneuverGeometryType=same(b'GuidingTypes', b'ManeuverGeometry'),
+                updateMarker=b'updateEventsOnRouteAsync' in names,
                 laneConversion=same(b'convert to CAPI LaneGuiding', b'eventOnRoute'),
                 remainingDistance=same(b'distanceRemainingToNextManeuver'),
                 intervalDistance=same(b'distanceBetweenManeuver'),

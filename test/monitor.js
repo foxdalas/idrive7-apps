@@ -44,14 +44,14 @@ async function test() {
   result = sample(true);
   await fire(2000);
   assert(monitor.rows().sourceStatus.includes('CAR PLAY'));
-  assert(monitor.rows().previous.includes('NONE  /  INACTIVE  P0 M0 N0'));
+  assert.strictEqual(monitor.currentManeuver(),null);
   result.Guidance.guidanceState = {status:'timeout'};
   await fire(2000);
   assert(monitor.rows().sourceStatus.includes('Late'));
   assert(monitor.rows().flags.includes('Metadata On'));
   result = sample(true);
   await fire(2000);
-  assert(monitor.rows().previous.includes('NONE'));
+  assert.strictEqual(monitor.rows().previous,'Maneuver  /  Unavailable  /  unavailable');
   let finish;
   result = new Promise(resolve=>{finish=resolve;});
   await fire(2000);
@@ -68,7 +68,7 @@ async function test() {
   await tick();
   assert.strictEqual(renders,before);
   assert(monitor.rows().size.endsWith('800x480'));
-  assert(monitor.rows().previous.includes('CAR PLAY'));
+  assert.strictEqual(monitor.currentManeuver(),null);
   send('Service unavailable');
   await fire(10000);
   send('Listening');

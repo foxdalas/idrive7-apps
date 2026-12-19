@@ -3,7 +3,7 @@
 // Included only in the opt-in source package. The runner must grant access.
 const services = {
   Guidance: ['de.bmw.infotainment.navigation.guiding.Guidance', 'Main_Instance',
-    ['guidanceState', 'guidingProvider', 'visualizationInKombiNonNaviEnabled']],
+    ['currentRoute', 'conclusiveDart', 'currentLaneGuiding', 'guidanceState', 'guidingProvider', 'visualizationInKombiNonNaviEnabled']],
   CarPlayManager: ['de.bmw.infotainment.a4a.carplay.CarPlayManager', 'CarPlayManagerInst1',
     ['projectedGuidanceActive', 'projectedGuidanceMetadataAvailable']]
 };
@@ -43,11 +43,26 @@ function create(build, timeout = 1200) {
       await proxy.waitUntilAvailable(timeout);
       if (expired || closed) { release(); return null; }
       const allowed = {};
-      for (const key of keys) allowed[key] = proxy[key];
+      for (const key of keys) if(key!=='currentRoute') allowed[key] = proxy[key];
       // Discovery and reads have separate budgets. A slow field must not
       // discard the other completed reads from this service.
       clearTimeout(timer);
-      const result = await require('./navigation_status.js').readNavigationStatus({[name]: allowed}, timeout);
+      const read=require('./navigation_status.js').readNavigationStatus;
+      async function routeRead(){
+        const r=await read({Guidance:{currentRoute:proxy.currentRoute}},timeout);
+        return r.Guidance.currentRoute;
+      }
+      const before=name==='Guidance'?await routeRead():null;
+      if(expired||closed)return null;
+      const result = await read({[name]: allowed}, timeout);
+      if(expired||closed)return null;
+      if(name==='Guidance'){
+        const after=await routeRead();
+        if(expired||closed)return null;
+        result.Guidance.currentRoute=after;
+        result.Guidance.routeWindow=require('./route_identity.js').window(
+          before.status==='ok'?before.value:null,after.status==='ok'?after.value:null);
+      }
       return result[name];
     };
     try {

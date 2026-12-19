@@ -77,7 +77,7 @@ async function run() {
   assert.strictEqual(reads,5);
   assert(rows.sourceStatus.text.includes('CAR PLAY'));
   assert(rows.video.text.includes('Subscription failed'));
-  assert.strictEqual(Object.keys(rows).length,9);
+  assert.strictEqual(Object.keys(rows).length,17);
   app.emit('shutdown');
   await tick();
   assert.strictEqual(closed,1);

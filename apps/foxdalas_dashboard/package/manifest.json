@@ -23,7 +23,10 @@
       "attributes": {
         "guidanceState": "r",
         "guidingProvider": "r",
-        "visualizationInKombiNonNaviEnabled": "r"
+        "visualizationInKombiNonNaviEnabled": "r",
+        "conclusiveDart": "r",
+        "currentLaneGuiding": "r",
+        "currentRoute": "r"
       },
       "methods": []
     },

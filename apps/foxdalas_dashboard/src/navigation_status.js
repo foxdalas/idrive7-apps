@@ -15,6 +15,9 @@ const enums = {
 };
 
 function decode(type, value) {
+  if (type === 'ConclusiveDart') return require('./maneuvers.js').decode(value);
+  if (type === 'CurrentLaneGuiding') return require('./lanes.js').decode(value);
+  if (type === 'RouteIdentifier') return require('./route_identity.js').decode(value);
   if (type === 'Bool') return typeof value === 'boolean' ? value : null;
   const labels = enums[type];
   if (Number.isInteger(value) && value >= 0 && value < labels.length) return labels[value];
@@ -24,6 +27,9 @@ function decode(type, value) {
 const fields = {
   Guidance: {
     guidanceState: 'GuidanceState',
+    conclusiveDart: 'ConclusiveDart',
+    currentLaneGuiding: 'CurrentLaneGuiding',
+    currentRoute: 'RouteIdentifier',
     guidanceStateWithReason: {guidanceState: 'GuidanceState', reason: 'StateChangeReason',
       caller: 'StartStopGuidanceCaller'},
     guidingProvider: 'ProjectedModeGuidingProvider',

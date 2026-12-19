@@ -91,12 +91,36 @@ const fake = {buildTypedProxy: async (service,instance) => {
   }
   const proxy = {init:done,waitUntilAvailable:done,shutdown:done};
   const values = {guidanceState:2,guidingProvider:1,visualizationInKombiNonNaviEnabled:false,
-    projectedGuidanceActive:true,projectedGuidanceMetadataAvailable:true};
+    currentRoute:{sessionID:12,routeHandle:34},
+    projectedGuidanceActive:true,projectedGuidanceMetadataAvailable:true,
+    conclusiveDart:{maneuver:{intersection:{uid:'42',unreliable:false,direction:5,
+      combinedManeuverType:0,maneuverRestriction:0,detailedGeometry:2,formattedDistance:{distance:'250',unit:4}}}},
+    currentLaneGuiding:{carPositionLaneIndex:0,rows:[{uid:'73',unreliable:false,
+      recommendedCarPositionLaneIndex:0,bargraphProgress:50,laneMarkers:[1,1],
+      lanes:[{directionToFollow:5,directionsToFollow:[5],otherDirections:[],
+        isHighlighted:true,additionalLaneInfo:0}]}]}};
   for (const key of Object.keys(values))
     proxy[key] = {getValue:async()=>{reads++;return values[key];}};
   return proxy;
 }};
+const patchRequests=[];
+let desired=false;
+const controlPeer={createConnection(){
+  const s=new EventEmitter();s.destroy=()=>{};s.setTimeout=()=>{};
+  s.write=text=>{
+    const q=JSON.parse(text);patchRequests.push(q.cmd);
+    if(q.cmd==='enable')desired=true;
+    if(q.cmd==='disable')desired=false;
+    setImmediate(()=>s.emit('data',Buffer.from(JSON.stringify({version:1,ok:true,actual:'stock',
+      enabled:desired,ready:true,canEnable:!desired,canDisable:desired,pending:desired,reason:'test',
+      video:{available:true,pid:42,frameId:'100',frameAgeMs:50,state:'shown',target:'map',bmwRoute:false}})+'\n')));
+  };
+  setImmediate(()=>s.emit('connect'));return s;
+}};
+let savedCapture=null,saveFails=false;
 function load(name) {
+  if(name==='./capture_save.js')return {save(text){if(saveFails)throw Error('Storage unavailable');savedCapture=JSON.parse(text);return '/tmp/test-dashboard/session.json';}};
+  if(name==='net')return controlPeer;
   if (name==='oap-sdk/src/core/OnlineApp.js') return App;
   if (name==='oap-sdk/src/someip/someipBuilders') return fake;
   const mod = {exports:{}};
@@ -112,7 +136,7 @@ async function test() {
   if (process.env.TEST_EXPIRED) expected.push('fallback');
   expected.push('visible');
   assert.deepStrictEqual(lifecycle,expected);
-  assert.strictEqual(reads,5);
+  assert.strictEqual(reads,9);
   const initial = new Set(), labels = {};
   for (const packet of atOpen) for (const item of packet.updatePackage) {
     const change = item.dataModelUpdate;
@@ -126,11 +150,31 @@ async function test() {
     assert(initial.has(Number(id)), 'Missing initial resource for '+id+' before open');
     assert(labels[id], 'Missing text for '+id+' before open');
   }
-  assert.strictEqual(labels[10],'Dashboard 0.1.8');
+  assert.strictEqual(labels[10],'Dashboard 0.1.13');
   function output() {
     return require('util').inspect(updates,{depth:10,maxArrayLength:null});
   }
   assert(output().includes('CAR PLAY'));
+  assert(output().includes('Maneuver  /  RIGHT  /  250 METER'));
+  assert(output().includes('Route  /  stable  /  Session 12'));
+  assert.strictEqual(savedCapture,null);
+  rhmi.getByName('saveCapture').emit('action');await tick();await tick();
+  assert.strictEqual(savedCapture.version,2);
+  assert(savedCapture.events.some(e=>e.sample&&e.sample.lanes&&e.sample.routeWindow.status==='stable'));
+  assert(output().includes('Saved  /  /tmp/test-dashboard/session.json'));
+  saveFails=true;rhmi.getByName('saveCapture').emit('action');await tick();await tick();
+  assert(output().includes('Save failed  /  Storage unavailable'));
+  assert(output().includes('Geometry  /  TWO_WAY_FORK_TAKE_RIGHT'));
+  assert(output().includes('1 rows, 1 lanes, 1 highlighted'));
+  await tick();await tick();
+  rhmi.getByName('patchEnable').emit('action');await tick();await tick();
+  assert(patchRequests.includes('enable'));
+  for(let i=0;i<10 && !output().includes('Restart head unit to apply');i++)await tick();
+  assert(output().includes('Restart head unit to apply'));
+  rhmi.getByName('patchDisable').emit('action');await tick();await tick();
+  assert(patchRequests.includes('disable'));
+  assert(output().includes('Patch  /  Disabled'));
+  assert(output().includes('Native video  /  shown  /  Frame 100'));
   assert(output().includes('Video  /  VALID  /  Listening'));
   receive({streamCommand:{requestStream:{config:{renderSize:{horizontalSize:1088,verticalSize:480}}}}});
   await tick();
@@ -140,7 +184,7 @@ async function test() {
   assert.strictEqual(streamClosed,1);
   app.emit('changeVisibility',{visible:true,sourceUuid:entry.uuid});
   await tick();
-  assert.strictEqual(reads,10);
+  assert.strictEqual(reads,18);
   app.emit('shutdown');
   await tick();
   assert.strictEqual(streamClosed,2);

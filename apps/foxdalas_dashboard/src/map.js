@@ -71,10 +71,67 @@ function lanePanel(lanes) {
     if (!item || typeof item.recommended !== 'boolean' || typeof item.direction !== 'string' ||
         !Object.prototype.hasOwnProperty.call(icons,item.direction)) return '';
     active = active || item.recommended;
-    const x = 181 - (lanes.length-1-n)*36;
+    const x = 158 - (lanes.length-1-n)*36;
     art += `<path transform="translate(${x} 0)" d="${icons[item.direction]}" stroke="${item.recommended?'#79dcff':'#a2b3c9'}" stroke-width="${item.recommended?6:4}"/>`;
   }
   return active ? '<g id="lane-arrows">'+art+'</g>' : '';
+}
+
+// Schematic only. The provider confirms geometry on the maneuver itself.
+// Degrees are relative to straight ahead, positive clockwise, excluding entry.
+function junction(turn) {
+  const j = turn.junction;
+  if (!j || j.confirmed !== true) return '';
+  const side = {left:-1, straight:0, right:1, exit:1}[turn.kind];
+  if (!Number.isInteger(side)) return '';
+  let alternatives = '', route = '', tip = '';
+  if (j.geometry !== undefined) {
+    if (typeof j.geometry !== 'string' || j.type !== undefined) return '';
+    const fork = /^(TWO|THREE)_WAY_FORK_TAKE_(LEFT|CENTER|RIGHT)$/.exec(j.geometry);
+    const split = /^EXIT_(LEFT|RIGHT)_TWO_WAY_FORK_TAKE_\1_(LEFT|RIGHT)$/.exec(j.geometry);
+    if (fork) {
+      const selected = {LEFT:-1,CENTER:0,RIGHT:1}[fork[2]];
+      if (side !== selected || (fork[1] === 'TWO' && !side)) return '';
+      for (const branch of fork[1] === 'TWO' ? [-1,1] : [-1,0,1]) {
+        const path = 'M0 10L' + branch*31 + ' -21';
+        if (branch === selected) route = 'M0 37V10L' + branch*31 + ' -21';
+        else alternatives += path;
+      }
+      tip = 'translate(' + side*31 + ' -21) rotate(' + side*45 + ')';
+    } else if (split) {
+      const first = split[1] === 'LEFT' ? -1 : 1;
+      if (side !== first) return '';
+      const outside = split[1] === split[2];
+      const x = -first*34;
+      const arm = sign => 'L' + (first*12 + sign*21) + ' -28';
+      alternatives = 'M' + x + ' 22V-31M' + first*12 + ' -7' + arm(outside ? -first : first);
+      const last = outside ? first : -first;
+      route = 'M' + x + ' 37V22L' + first*12 + ' -7' + arm(last);
+      tip = 'translate(' + (first*12 + last*21) + ' -28) rotate(' + last*45 + ')';
+    } else return '';
+  } else {
+    if (j.type !== 'intersection' || !Array.isArray(j.otherDegrees) ||
+        !j.otherDegrees.length || j.otherDegrees.length > 5) return '';
+    const angles = [j.exitDegrees].concat(j.otherDegrees);
+    if (!angles.every(a => Number.isInteger(a) && Math.abs(a) <= 135) ||
+        Math.sign(j.exitDegrees) !== side) return '';
+    for (let i=0; i<angles.length; i++) {
+      const a = angles[i];
+      if (angles.slice(0,i).some(b=>Math.abs(a-b)<25)) return '';
+      const radians = a*Math.PI/180;
+      const x = Math.round(34*Math.sin(radians)), y = -Math.round(34*Math.cos(radians));
+      if (i) alternatives += 'M0 0L' + x + ' ' + y;
+      else {
+        route = 'M0 37V0L' + x + ' ' + y;
+        tip = 'translate(' + x + ' ' + y + ') rotate(' + a + ')';
+      }
+    }
+  }
+  return `<g id="junction" transform="translate(-168 0)">
+    <path d="${alternatives}" stroke="#8296ad" stroke-width="6"/>
+    <path d="${route}" stroke="#62d9ff" stroke-width="9"/>
+    <path transform="${tip}" d="M-11 9L0 -8L11 9Z" fill="#62d9ff"/>
+  </g>`;
 }
 
 function cue(turn, night, compact) {
@@ -93,13 +150,14 @@ function cue(turn, night, compact) {
       <text x="34" y="13" text-anchor="middle" fill="${ink}" font-size="37" font-weight="bold" style="font-variant-numeric:tabular-nums">${distance(turn.meters)}</text>
     </g>`;
   }
-  const label = roadLabel(turn.road, laneArt ? 169 : 280);
+  const symbol = junction(turn) || `<path d="${arrows[turn.kind]}" transform="translate(-168 1)" stroke="${ink}" stroke-width="6"/>`;
+  const label = roadLabel(turn.road, laneArt ? 180 : 280);
   return `<g id="guidance" transform="translate(${band.cx} ${band.cy})" font-family="Liberation Sans, Arial, sans-serif">
-    <path d="M-202-48H202Q212-48 216-38L230 0L216 38Q212 48 202 48H-202Q-212 48-216 38L-230 0L-216-38Q-212-48-202-48Z" fill="#060f1e" fill-opacity=".96"/>
-    <path d="M-196-47H196" stroke="#7195b4"/>
-    <path d="M-115-28V28" stroke="#516278"/>
+    <path d="M-210-48H210Q230-48 230-28V28Q230 48 210 48H-210Q-230 48-230 28V-28Q-230-48-210-48Z" fill="#060f1e" fill-opacity=".96"/>
+    <path d="M-207-47H207" stroke="#7195b4"/>
+    <path d="M-108-30V30" stroke="#516278"/>
     <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="${arrows[turn.kind]}" transform="translate(-162 1)" stroke="${ink}" stroke-width="6"/>
+      ${symbol}
       ${laneArt}
     </g>
     <text x="-92" y="${label ? 0 : 14}" fill="${ink}" font-size="41" font-weight="bold">${distance(turn.meters)}</text>

@@ -1,0 +1,47 @@
+{
+  "evidence": "static strings only; neither reachability nor live delivery verified",
+  "builds": {
+    "030_016_002": {
+      "sha256": "ddb33e33161387c6479c391684b3d019b0de54ecfcee8d6877eca94aa62f3e50",
+      "markers": {
+        "CurrentLaneGuiding": true,
+        "Succeeded to convert to CAPI LaneGuiding": true,
+        "ManeuverGeometry": true,
+        "junctionElementExitAngle:": true,
+        "Invalid junctionElementExitAngle value": false,
+        "estimatedTimeOfArrival:": true,
+        "updateEventsOnRouteAsync": true,
+        "ConclusiveDart": false,
+        "checkAndProcessThirdPartyApps": false,
+        "resetThirdPartyApp": false,
+        "Third-party-app stopped. Setting guidance state as INACTIVE": false,
+        "stopGuidanceAsync": true,
+        "stopGuidance2Async": false
+      },
+      "sourceVersionHints": [
+        "22.28.3+gitrAUTOINC+993efc1842-r0"
+      ]
+    },
+    "036_010_004": {
+      "sha256": "1df38d199a6521aa5bfd0fef313ea4cbfb78caa6b753a5cad8a8df0bf04bde5a",
+      "markers": {
+        "CurrentLaneGuiding": true,
+        "Succeeded to convert to CAPI LaneGuiding": true,
+        "ManeuverGeometry": true,
+        "junctionElementExitAngle:": true,
+        "Invalid junctionElementExitAngle value": true,
+        "estimatedTimeOfArrival:": true,
+        "updateEventsOnRouteAsync": true,
+        "ConclusiveDart": false,
+        "checkAndProcessThirdPartyApps": true,
+        "resetThirdPartyApp": true,
+        "Third-party-app stopped. Setting guidance state as INACTIVE": true,
+        "stopGuidanceAsync": false,
+        "stopGuidance2Async": true
+      },
+      "sourceVersionHints": [
+        "23.12.3+gitrAUTOINC+e3d9b5dffb-r0"
+      ]
+    }
+  }
+}

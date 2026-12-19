@@ -14,6 +14,7 @@ projected = catalog['interfaces'][NAV+'projectedmodeguiding.ProjectedModeGuiding
 unit, = [m for m in types[T+'FormattedDistance']['members'] if m['name'] == 'unit']
 for record, key, wrong in [
     (unit, 'dataRef', NAV+'externalize.commontypes.CommonTypes.DistanceUnit'),
+    (next(m for m in types[T+'Branch']['members'] if m['name']=='detailedGeometry'), 'dataRef', 'UInt8'),
     (types[T+'Intersection'], 'extends', T+'GuidanceEvent'),
     (types[T+'GuidanceEventID'], 'dataRef', 'UInt32'),
     (projected['methods']['updateEventsOnRoute']['inputs'][0], 'dimension', 0),
@@ -30,4 +31,4 @@ for record, key, wrong in [
     finally:
         record[key] = saved
 assert contract(catalog) == result
-print('Five incompatible declarations rejected, original catalogue accepted')
+print('Six incompatible declarations rejected, original catalogue accepted')

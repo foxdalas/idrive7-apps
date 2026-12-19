@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/robertnisipeanu/idrive-apps",
+  "revision": "f726a238ff0fd5933f6be4c9b9d73b533b4a7c73",
+  "files": {
+    "native/waze-on-cluster/patch/carplay_locate.js": "23358e85ae4bdab700ac62c0bc4e6a1b8ab7c330d105973715865d25f47c894b",
+    "native/waze-on-cluster/patch/x86_flow.js": "4207e99ccfb0f29c223d7479afeb4a0a224e245211c7a1978154f6766d8d036b",
+    "native/waze-on-cluster/patch/test/synthetic_carplay.js": "2f1d2a947cbf83a12e39a8aaf26dd500b94fa534ef4c3c8cb52372a44d7617d3",
+    "native/waze-on-cluster/preload/wocpatch.c": "f1eba3994180eac267e788ef3124f5f997128a954a214cd9b6ab80f8b0a01b66",
+    "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+  },
+  "localChanges": {
+    "native/waze-on-cluster/preload/wocpatch.c": {
+      "sha256": "b3f9f6a23a31045f9e4b4c7b941c379c89720f517a145331d8c78e8b86182cad",
+      "description": "Require one-use durable trial ticket via trial.h before memory writes; renderer profile additionally checks live AVB receiver identity/readiness."
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "foxdalas_dashboard",
-  "version": "0.1.8",
+  "version": "0.1.13",
   "tree": "package",
   "modules": [
     "src/dashboard.js",
@@ -18,7 +18,14 @@
     "src/navigation_status.js",
     "src/navigation_profile.js",
     "src/monitor.js",
-    "src/stream.js"
+    "src/stream.js",
+    "src/maneuvers.js",
+    "src/maneuver_session.js",
+    "src/patch_control.js",
+    "src/lanes.js",
+    "src/native_guidance.js",
+    "src/route_identity.js",
+    "src/capture_save.js"
   ],
   "sdk": [
     "oap-sdk/src/core/OnlineApp.js",

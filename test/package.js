@@ -31,13 +31,15 @@ const screen = require(base+'uiDescription.json');
 const xml = require('fs').readFileSync(base+'application.xml','utf8');
 const nodes = screen.containers['1'].components;
 assert.deepStrictEqual(Object.keys(screen.containers),['1']);
-assert.strictEqual(Object.keys(nodes).length,8);
+assert.strictEqual(Object.keys(nodes).length,16);
 assert.strictEqual(nodes[10].type,'title');
-assert(!xml.includes('type="button"'));
-assert.strictEqual((xml.match(/<component /g)||[]).length,8);
-for (let id=11;id<=17;id++) {
+assert.strictEqual((xml.match(/type="button"/g)||[]).length,3);
+assert.strictEqual((xml.match(/<component /g)||[]).length,16);
+for (const id of [11,12,13,14,15,16,17,18,21,22,23,24]) {
   assert.strictEqual(nodes[id].type,'label');
   assert.strictEqual(nodes[id].properties.Focusable.value,0);
   assert(xml.includes('<component id="'+id+'" type="label" widget="LT_Label_1Row">'));
 }
-console.log('One state, seven read-only rows and no buttons');
+for (const id of [19,20]) { assert.strictEqual(nodes[id].type,'button'); assert.strictEqual(nodes[id].properties.Enabled.value,0); }
+assert.strictEqual(nodes[25].type,'button');assert.strictEqual(nodes[25].properties.Enabled.value,1);
+console.log('One state, twelve diagnostic rows and three buttons (two initially disabled patch controls)');

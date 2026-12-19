@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The 0.1.8 navigation reader has no live cluster output. The display session is a host-side contract. The 200 ms maximum frame age used in tests is illustrative. It has no measured relationship to a stationary phone, the MGU decoder or the instrument cluster.
+The 0.1.9 navigation reader has no live cluster output. The display session is a host-side contract. The 200 ms maximum frame age used in tests is illustrative. It has no measured relationship to a stationary phone, the MGU decoder or the instrument cluster.
 
 A repeated capture timestamp can preserve identical rendered stages with identical absolute deadlines. It cannot reset a timer, extend a maneuver or restore a withdrawn layer. A changed rendering, earlier or later deadline, or failed visibility check at that timestamp withdraws the layer. The host must pass the original capture timestamp when reusing an image. Report loss of display ownership immediately even if the decoder has no new frame.
 
@@ -15,3 +15,28 @@ On an authorized stationary bench, record monotonic times for complete decoded f
 If RTP is present, distinguish reordering from confirmed loss. Reject a changed source or epoch and invalidate damaged video until a verified independent recovery frame, such as an H.264 IDR, has decoded. Compare same-source packet gaps to decoded-frame gaps. RTCP sender reports can indicate sender activity while video remains stalled. Neither transport signal by itself proves that a retained picture is current. Do not assume RTP or RTCP is observable on the BMW path.
 
 Before choosing a timeout, compare the longest healthy static gaps with the time to withdraw during actual stalls, including a stalled decoder with continuing packets. If the observations cannot distinguish these cases, keep the overlay withdrawn. Never extend the display grant, crop confirmation, cue or lane deadlines using media activity. Warning and assistance takeover must withdraw immediately.
+
+## Temporary renderer settings
+
+The optional fourth argument to Dashboard's host-side `attach` applies a settings
+plan in the Dashboard process. Capture the baseline before the first override.
+The target identifies the settings schema. Both snapshots must contain all three
+boolean settings. Every attachment checks the original Dashboard model, even
+when replacing an override. A rejected plan leaves the current display connected.
+
+```js
+const before = dashboard.previewSettings();
+const display = dashboard.attach(sink, clock, lifetime, {
+  target: 'foxdalas_dashboard/render-v1',
+  before,
+  after: Object.assign({}, before, {compact:true})
+});
+// Later, restore the base renderer and retire the previous display and token.
+const restored = dashboard.attach(sink, clock, lifetime);
+```
+
+Connect the returned display afresh after each attachment. While the override
+is active, previewSettings reports its effective settings. Closing it restores
+the baseline for previews. No settings are persisted. The plan has no control
+over stream requests, service memory, safe area, ownership or frame expiry.
+The read-only ID7 screen does not attach a renderer on its own.

@@ -176,6 +176,194 @@
               }
             }
           ]
+        },
+        "18": {
+          "name": "patchStatus",
+          "type": "label",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Patch / Unavailable",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "19": {
+          "name": "patchEnable",
+          "type": "button",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Enabled": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Enable patch",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "20": {
+          "name": "patchDisable",
+          "type": "button",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Enabled": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Disable patch",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "21": {
+          "name": "geometry",
+          "type": "label",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "-",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "22": {
+          "name": "lanes",
+          "type": "label",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "-",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "23": {
+          "name": "nativeVideo",
+          "type": "label",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "-",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "24": {
+          "name": "route",
+          "type": "label",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "-",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "25": {
+          "name": "saveCapture",
+          "type": "button",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Enabled": {
+              "value": 1,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Save diagnostic log",
+                "type": "Text"
+              }
+            }
+          ]
         }
       }
     }
