@@ -1,0 +1,10 @@
+[Unit]
+Description=Prepare one Dashboard patch attempt
+Before=carplay.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=root
+Group=root
+UMask=0077
+ExecStart=/usr/bin/node /var/opt/carplay-research/control/daemon.js prepare

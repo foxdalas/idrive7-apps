@@ -4,6 +4,9 @@
 test: dashboard-test patch-test
 
 dashboard-test:
+	node test/store_package.js
+	node test/store_target.js
+	node test/store_install.js
 	node test/package.js
 	node test/status.js
 	node test/monitor.js

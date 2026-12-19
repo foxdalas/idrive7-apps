@@ -81,7 +81,7 @@ let sent = {};
 function refresh() {
   updates = updates.then(async () => {
     if (closed) return;
-    const rows = Object.assign({heading: 'Dashboard 0.1.14'}, monitor.rows(),
+    const rows = Object.assign({heading: 'Dashboard 0.1.15'}, monitor.rows(),
       {patchStatus:patchControl.text(),nativeVideo:patchControl.videoText(),patchEnable:'Enable patch',patchDisable:'Disable patch',saveCapture:captureMessage});
     for (const pair of [['patchEnable',patchControl.canEnable()],['patchDisable',patchControl.canDisable()]]) {
       const button=app.rhmiApplication.getByName(pair[0]);

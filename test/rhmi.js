@@ -150,7 +150,7 @@ async function test() {
     assert(initial.has(Number(id)), 'Missing initial resource for '+id+' before open');
     assert(labels[id], 'Missing text for '+id+' before open');
   }
-  assert.strictEqual(labels[10],'Dashboard 0.1.14');
+  assert.strictEqual(labels[10],'Dashboard 0.1.15');
   function output() {
     return require('util').inspect(updates,{depth:10,maxArrayLength:null});
   }

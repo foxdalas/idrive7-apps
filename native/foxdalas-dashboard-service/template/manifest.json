@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "upstream": "f726a238ff0fd5933f6be4c9b9d73b533b4a7c73",
+  "referenceSha256": "ddb33e33161387c6479c391684b3d019b0de54ecfcee8d6877eca94aa62f3e50",
+  "stockPreload": "",
+  "buildId": "5de62156575d737391ea42254e778a97dbbb51f8",
+  "presentation": "renderer",
+  "backports": [],
+  "root": "/var/opt/carplay-research",
+  "activationJsonSha256": "92b61cefb497e5cbc187fb43d36f9bbf79b4cadd45bbe1172e1db818dc241c86",
+  "planSha256": "191d507b851cf232ad4a97b1ce63e5b1f47a6047306d780c3156f0d25b8193f8",
+  "environmentSha256": "e76ce8900bfbff301582a84fd0188cb4a71e72790d39a8d47c7a8b9b56890acf",
+  "modifications": [
+    "one-use persistent preload ticket",
+    "decoder PID in readiness report",
+    "bounded decoder telemetry"
+  ],
+  "built": true,
+  "artifacts": {
+    "libcarplay-research.so": "206c2bfa429010bc4ef9133cfe9bdaae9225271ae84f54d4ec16b096f694093a",
+    "waze-on-cluster": "26794c0192dfdd4e8cc90adcb0f080b4edeaf44d26636995d45fcacbfdc66660",
+    "activation.wocplan": "191d507b851cf232ad4a97b1ce63e5b1f47a6047306d780c3156f0d25b8193f8",
+    "activation.env": "e76ce8900bfbff301582a84fd0188cb4a71e72790d39a8d47c7a8b9b56890acf",
+    "activation.json": "92b61cefb497e5cbc187fb43d36f9bbf79b4cadd45bbe1172e1db818dc241c86",
+    "ready.js": "367b59114e8931c4e3e98c7311bed6eb9e2a4c341b355eeeb53ed5862aa02071",
+    "arm.js": "eb6dcbdc87a2e61798aae6acb09d66056e4504c234a2c0afeeaa31983e60b0fa",
+    "elf.js": "d4f7a2cdd46cd776dbc316b15a55e45d8a86a5243b6b59e162736b25ea605fed",
+    "deploy.js": "2f752e9f06f73e477bc066ca888e1f59f7c67b66f8723c7ed3e0ec999e73ee36",
+    "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "carplay.service.conf": "7abca86b42dc50e28478167bf4ee2ce85f6cd70cab58cde83eef8903fad74426",
+    "control/state.js": "347e39375957093ddeb24079d2aff2321d8dc096a79bc6568d3e0c786678e77b",
+    "control/observe.js": "6edf6d891bd579b862d9710d5fd950c9a5da9ae7fd4450d1f0269b10901fe526",
+    "control/daemon.js": "e1caaf0aa8abbcb4161adb4f5e002eb17ab108c1f0598f7e18416c7596bba4f1",
+    "control/video.js": "3874a23f38f3ce734bb4f0c2f56c40694190212484fb924936073b9395dcb852",
+    "carplay-research-control.service": "a1cfe8c7f4216bd71ab9450675064ceddcbda387139e955f912c25dfc19889cb",
+    "carplay-research-prepare.service": "d6bdaa0f37877ac28250a11926121a4ba23859262528bbad84a4a6f36ed4e7c1",
+    "decoder.conf": "e4373cd2aea779c07e193b0e6ed469d21765abe39c5429aa0743d7f8d21c1f9e",
+    "carplay-research-video.service": "8b6c5f9faab96e7edcebafc9d9a6c9c5eca258486a8ba32d029e5e0c83ee75fc"
+  }
+}

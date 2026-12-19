@@ -109,4 +109,4 @@ if(require.main===module){
     process.exitCode=process.argv[2]==='prepare'?0:1;
   }
 }
-module.exports={serve:serve,atomic:atomic};
+module.exports={serve:serve,atomic:atomic,main:main};

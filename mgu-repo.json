@@ -5,9 +5,23 @@
       "id": "foxdalas_dashboard",
       "kind": "app",
       "title": "Dashboard",
-      "description": "Navigation diagnostics and controls for the separately installed native CarPlay patch service.",
+      "description": "CarPlay dashboard diagnostics and patch controls; installs its native service automatically.",
       "path": "apps/foxdalas_dashboard",
       "build": "unit",
+      "mguHmi": [
+        "ID7"
+      ],
+      "requires": {
+        "foxdalas-dashboard-service": "0.1.15"
+      }
+    },
+    {
+      "id": "foxdalas-dashboard-service",
+      "kind": "tool",
+      "title": "Dashboard service",
+      "path": "native/foxdalas-dashboard-service",
+      "optional": true,
+      "uninstallable": true,
       "mguHmi": [
         "ID7"
       ]

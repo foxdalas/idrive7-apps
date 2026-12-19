@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "target": "/usr/bin/carplay",
+  "buildId": "5de62156575d737391ea42254e778a97dbbb51f8",
+  "panel": "high",
+  "edits": [
+    {
+      "name": "variant",
+      "offset": 2860272,
+      "from": "ecf2f7ff",
+      "to": "bcf2f7ff"
+    },
+    {
+      "name": "selfstart",
+      "offset": 1578860,
+      "from": "e8effdffff",
+      "to": "e89f000000"
+    },
+    {
+      "name": "res-mm",
+      "offset": 2148914,
+      "from": "ea0000006e000000",
+      "to": "8a0000003d000000"
+    },
+    {
+      "name": "res-px",
+      "offset": 2148948,
+      "from": "8007000084030000",
+      "to": "40040000e0010000"
+    },
+    {
+      "name": "res-safe1",
+      "offset": 2148966,
+      "from": "0000000064020000",
+      "to": "00000000f8010000"
+    },
+    {
+      "name": "res-safe2",
+      "offset": 2148980,
+      "from": "0e0200000202c000",
+      "to": "700100001e014800"
+    },
+    {
+      "name": "mapurl-data",
+      "offset": 2455608,
+      "from": "486561642d556e697420646f6573206e6f7420737570706f727420416c7465726e61746520446973706c61797320666561747572652e00",
+      "to": "486561642d556e69743a206e6f20416c74446973702e006d6170733a2f6361722f696e737472756d656e74636c75737465722f6d617000"
+    },
+    {
+      "name": "mapurl-load",
+      "offset": 505139,
+      "from": "488d3559922100",
+      "to": "488d3515c31d00"
+    },
+    {
+      "name": "showui-data",
+      "offset": 2689184,
+      "from": "6d43696e656d6f436172506c61792d3e53686f77554928203a3a636172706c61793a3a436172506c6179436f6e7374616e74735265706f7369746f72793a3a61",
+      "to": "6d43696e656d6f436172506c61792d3e53686f77554928006d6170733a2f6361722f696e737472756d656e74636c75737465722f6d6170000000000000000000"
+    },
+    {
+      "name": "showui-load",
+      "offset": 1579146,
+      "from": "e851cd07004c89e7488b30",
+      "to": "4c89e7488d3524f0100090"
+    },
+    {
+      "name": "fps",
+      "offset": 2128420,
+      "from": "e8776bffff8b00",
+      "to": "b81e0000006690"
+    }
+  ],
+  "purpose": "carplay-activation",
+  "presentation": "renderer",
+  "transport": "stock-avb",
+  "coding": 7,
+  "geometry": {
+    "width": 1088,
+    "height": 480,
+    "mmWidth": 138,
+    "mmHeight": 61,
+    "safe": {
+      "x": 286,
+      "y": 72,
+      "width": 504,
+      "height": 368
+    }
+  },
+  "backports": [],
+  "guidance": "native",
+  "mapOnly": true,
+  "freeDrive": true,
+  "maxFPS": 30,
+  "imageSha256": "ddb33e33161387c6479c391684b3d019b0de54ecfcee8d6877eca94aa62f3e50",
+  "guards": [
+    {
+      "name": "stock-sink",
+      "offset": 2760880,
+      "bytes": "6176623a2f2f6d656469615f7472616e73706f72742e6176625f73747265616d696e672e31353f6d696d655f747970653d766964656f2f4832363400"
+    }
+  ]
+}

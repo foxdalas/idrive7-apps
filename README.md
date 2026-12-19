@@ -1,6 +1,33 @@
-# Dashboard 0.1.14 for BMW iDrive 7
+# Dashboard 0.1.15 for BMW iDrive 7
 
 Add `foxdalas/idrive-apps` as a source in [MGU Store](https://github.com/robertnisipeanu/mgu-store#using-the-store) and select **Branch → dashboard**. The store builds Dashboard with a compatible local OAP SDK. BMW software is not included.
+
+## Installation with the native service (0.1.15)
+
+Install **Dashboard** once from the `dashboard` branch. Store installs
+`foxdalas-dashboard-service` and its shared `cluster-render` dependency first.
+Only Dashboard has an app tile; the native companion appears among Store tools.
+The package includes prebuilt Linux x86-64 decoder/preload binaries and their
+corresponding source archive. Docker is needed to rebuild them, not on the car.
+
+This first native package accepts only the exact reviewed **030_016_002**
+CarPlay executable and high cluster profile. Other firmware is refused before
+the companion is configured. Existing upstream WOC or a standalone research
+installation is not silently replaced.
+
+1. Install/update Dashboard and complete the head-unit restart requested by Store.
+2. Open Dashboard. The control service should now report its state; the patch
+   starts **disabled**. Enable it explicitly and restart when the app requests it.
+3. To remove or replace the native companion, disable the patch and restart first.
+   Store removes the companion's services through its own installation records.
+   Removing only the Dashboard app leaves dependencies installed; remove
+   **Dashboard service** as well when no longer needed. The shared renderer stays.
+
+A disabled boot leaves the stock CarPlay environment unchanged and loads no
+Dashboard preload. No installer step restarts CarPlay or patches its running
+process. See [native package details](patch/store/BUILDING.md). The target build
+and offline tests passed; the combined installation and map output still need
+vehicle validation.
 
 ## Parked check
 
@@ -12,9 +39,9 @@ The navigation fields are sampled with a two-second delay after each read cycle;
 
 ## Scope
 
-Dashboard listens for streamCommandChanged on ProjectedModeGuiding Main_Instance without requiring or reading videoStatus. Listening means that the subscription resolved. Video status remains unknown; stream commands do not confirm a visible map, frame access or permission to draw. Separately installed native service telemetry remains available in the Native video row. No stream is requested and no cluster output is enabled.
+Dashboard listens for streamCommandChanged on ProjectedModeGuiding Main_Instance without requiring or reading videoStatus. Listening means that the subscription resolved. Video status remains unknown; stream commands do not confirm a visible map, frame access or permission to draw. Native companion telemetry is available in the Native video row. No stream is requested and no cluster output is enabled.
 
-The 036_010_004 reference catalogue confirms the instance, event structure and getter. Both reviewed CDC builds declare the broadcast but neither lists the videoStatus field. A target rejected installation of 0.1.13 because its manifest required that field; 0.1.14 removes this dependency and the runtime getter. Version 0.1.5 showed manual navigation reads on one MGU. The 0.1.14 installation, layout and automatic reads still need target validation.
+The 036_010_004 reference catalogue confirms the instance, event structure and getter. Both reviewed CDC builds declare the broadcast but neither lists the videoStatus field. A target rejected installation of 0.1.13 because its manifest required that field; 0.1.14 removes this dependency and the runtime getter. Version 0.1.5 showed manual navigation reads on one MGU. Version 0.1.14 was installed and opened on the target, and saved a diagnostic capture; native map output remains unverified.
 
 ## Offline verification
 
@@ -49,10 +76,10 @@ preserved during consolidation.
 
 `make test` runs the application and patch offline checks with Node 8.16.2 and a
 host C/C++ compiler. Optional checks and the two build artifacts are described
-in [INTEGRATION.md](docs/INTEGRATION.md). Source consolidation does not install
-or enable the native patch: MGU Store continues to build only the Dashboard app.
-The patch has a separate explicit source-package/arming workflow and is not yet
-validated on a target. No proprietary firmware or SDK is included.
+in [INTEGRATION.md](docs/INTEGRATION.md). Since 0.1.15, Store builds the app and
+installs its prebuilt native dependency. Installation leaves the patch disabled.
+The standalone source-package workflow remains available for development.
+No proprietary firmware or SDK is included.
 
 The native patch uses pinned GPL components with preserved notices and integrity
 records in [third_party/idrive-apps](third_party/idrive-apps/README.md).
@@ -60,9 +87,9 @@ records in [third_party/idrive-apps](third_party/idrive-apps/README.md).
 ## Patch controls (0.1.13)
 
 Dashboard now has a patch status row and **Enable patch / Disable patch** buttons.
-They connect to the separately installed root control service. Without that
-service, controls stay unavailable. Installing this app alone still applies no
-native patch. An enabled/disabled change takes effect after a head-unit restart;
+They connect to the root control service installed automatically by Store since
+0.1.15. Until the installation restart completes, controls may be unavailable.
+Installing the package does not enable the native patch. An enabled/disabled change takes effect after a head-unit restart;
 the app does not restart CarPlay or the head unit. Desired state and observed
 memory state are shown separately.
 
@@ -100,8 +127,10 @@ off. This restores upstream's yielding behavior when a BMW route is active.
 The native source bundle now includes the matching renderer, units and an
 explicit disabled-by-default installer/remover. It refuses to overwrite an
 existing shared renderer/WOC installation. See [deployment](patch/DEPLOYMENT.md).
-The target binaries still need their target-toolchain build and vehicle checks;
-no target services are started by source export or offline tests.
+The 0.1.15 Store companion ships the built decoder and preload and uses the
+shared renderer dependency. The standalone workflow above remains separate.
+Vehicle checks are still required; source export and offline tests start no
+target services.
 
 ## Route-aware capture (0.1.13)
 

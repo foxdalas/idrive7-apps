@@ -1,0 +1,23 @@
+[Unit]
+Description=CarPlay research AVB decoder and map producer
+Requires=cluster-render.socket
+After=cluster-render.socket ufipc_daemon.service avbstreamhandler.service
+Conflicts=waze-on-cluster.service waze-on-cluster.socket
+[Service]
+User=hmi_5000
+Group=hmi_5000
+SupplementaryGroups=mgu_ufipc tm_oap_app
+RuntimeDirectory=carplay-research-video
+RuntimeDirectoryMode=0755
+ExecStart=/var/opt/foxdalas-dashboard-service/current/runtime/waze-on-cluster -c /var/opt/foxdalas-dashboard-service/current/runtime/decoder.conf
+ExecStartPost=/usr/bin/node /var/opt/foxdalas-dashboard-service/current/runtime/ready.js /run/carplay-research-video/probe.txt $MAINPID
+Slice=standard.slice
+MemoryLimit=256M
+TasksMax=128
+LimitCORE=1
+NoNewPrivileges=yes
+ProtectHome=yes
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

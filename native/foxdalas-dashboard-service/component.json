@@ -1,0 +1,181 @@
+{
+  "id": "foxdalas-dashboard-service",
+  "kind": "tool",
+  "version": "0.1.15",
+  "title": "Dashboard service",
+  "description": "Installed automatically with Dashboard; disabled until explicitly enabled in the app.",
+  "requires": {
+    "mgu-deploy": "0.8.35",
+    "cluster-render": "0.9.2"
+  },
+  "uninstallable": true,
+  "mguHmi": [
+    "ID7"
+  ],
+  "activate": [
+    "node",
+    "hook.js",
+    "activate"
+  ],
+  "deactivate": [
+    "node",
+    "hook.js",
+    "deactivate"
+  ],
+  "files": [
+    {
+      "path": "hook.js",
+      "from": "hook.js",
+      "mode": "0644"
+    },
+    {
+      "path": "target.js",
+      "from": "target.js",
+      "mode": "0644"
+    },
+    {
+      "path": "prepare.js",
+      "from": "prepare.js",
+      "mode": "0644"
+    },
+    {
+      "path": "runtime.js",
+      "from": "runtime.js",
+      "mode": "0644"
+    },
+    {
+      "path": "native-sources.tar.gz",
+      "from": "native-sources.tar.gz",
+      "mode": "0644"
+    },
+    {
+      "path": "BUILDING.md",
+      "from": "BUILDING.md",
+      "mode": "0644"
+    },
+    {
+      "path": "template/libcarplay-research.so",
+      "from": "template/libcarplay-research.so",
+      "mode": "0644"
+    },
+    {
+      "path": "template/waze-on-cluster",
+      "from": "template/waze-on-cluster",
+      "mode": "0755"
+    },
+    {
+      "path": "template/activation.wocplan",
+      "from": "template/activation.wocplan",
+      "mode": "0644"
+    },
+    {
+      "path": "template/activation.env",
+      "from": "template/activation.env",
+      "mode": "0644"
+    },
+    {
+      "path": "template/activation.json",
+      "from": "template/activation.json",
+      "mode": "0644"
+    },
+    {
+      "path": "template/ready.js",
+      "from": "template/ready.js",
+      "mode": "0644"
+    },
+    {
+      "path": "template/arm.js",
+      "from": "template/arm.js",
+      "mode": "0644"
+    },
+    {
+      "path": "template/elf.js",
+      "from": "template/elf.js",
+      "mode": "0644"
+    },
+    {
+      "path": "template/deploy.js",
+      "from": "template/deploy.js",
+      "mode": "0644"
+    },
+    {
+      "path": "template/LICENSE",
+      "from": "template/LICENSE",
+      "mode": "0644"
+    },
+    {
+      "path": "template/carplay.service.conf",
+      "from": "template/carplay.service.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "template/control/state.js",
+      "from": "template/control/state.js",
+      "mode": "0644"
+    },
+    {
+      "path": "template/control/observe.js",
+      "from": "template/control/observe.js",
+      "mode": "0644"
+    },
+    {
+      "path": "template/control/daemon.js",
+      "from": "template/control/daemon.js",
+      "mode": "0644"
+    },
+    {
+      "path": "template/control/video.js",
+      "from": "template/control/video.js",
+      "mode": "0644"
+    },
+    {
+      "path": "template/carplay-research-control.service",
+      "from": "template/carplay-research-control.service",
+      "mode": "0644"
+    },
+    {
+      "path": "template/carplay-research-prepare.service",
+      "from": "template/carplay-research-prepare.service",
+      "mode": "0644"
+    },
+    {
+      "path": "template/decoder.conf",
+      "from": "template/decoder.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "template/carplay-research-video.service",
+      "from": "template/carplay-research-video.service",
+      "mode": "0644"
+    },
+    {
+      "path": "template/manifest.json",
+      "from": "template/manifest.json",
+      "mode": "0644"
+    }
+  ],
+  "units": [
+    {
+      "name": "carplay-research-control.service",
+      "from": "systemd/carplay-research-control.service"
+    },
+    {
+      "name": "carplay-research-video.service",
+      "from": "systemd/carplay-research-video.service"
+    },
+    {
+      "name": "carplay-research-prepare.service",
+      "from": "systemd/carplay-research-prepare.service"
+    }
+  ],
+  "dropins": [
+    {
+      "unit": "carplay.service",
+      "name": "90-dashboard-research.conf",
+      "from": "systemd/90-dashboard-research.conf"
+    }
+  ],
+  "enable": [],
+  "restart": [],
+  "keepRunning": true
+}

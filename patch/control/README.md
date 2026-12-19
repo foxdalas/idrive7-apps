@@ -1,5 +1,9 @@
 # Dashboard patch control
 
+Since Dashboard 0.1.15, Store installs the controller automatically as a native
+companion. See [Store setup and removal](../store/BUILDING.md). The source-export
+and standalone setup instructions below remain for manual research deployments.
+
 The Dashboard 0.1.10 buttons use a Unix socket to a separately installed root
 service. This implements the desired-state / observed-state / pending-change
 model studied in pinned Waze on Cluster `f726a238`; it is a separate, smaller

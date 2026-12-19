@@ -1,8 +1,12 @@
 # Native installation and removal
 
-`deploy.js` installs the separately built native bundle. Installing the Dashboard
-app alone still applies no patch and installs no root service. There is no
-automatic native installation through MGU Store in this version.
+Dashboard 0.1.15 uses the Store companion package described in
+[Store installation](store/BUILDING.md). One app installation pulls in the
+native service and shared renderer. Store owns the units and CarPlay drop-in.
+
+The `deploy.js` workflow below is the older, explicit standalone installer.
+It is not used by the Store package; existing standalone installations require
+migration before Store installation and are never overwritten automatically.
 
 ## Build and review
 

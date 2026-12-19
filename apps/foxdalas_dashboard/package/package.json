@@ -1,6 +1,6 @@
 {
   "name": "foxdalas_dashboard",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "description": "Navigation, maneuver and lane diagnostics with optional native patch controls for BMW iDrive 7.",
   "private": true,
   "author": "Maxim Pogozhiy",
