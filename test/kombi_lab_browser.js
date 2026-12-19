@@ -17,15 +17,21 @@ const session = require('../apps/foxdalas_dashboard/src/maneuver_session');
   await page.goto(pathToFileURL(path.resolve(process.argv[2])).href);
   assert((await page.locator('#count').innerText()).includes('совпадений'));
   const previewNames=await page.evaluate(()=>Object.keys(previews));
+  let previewCount=0;
   for(const name of previewNames){
    await page.selectOption('#scene',name);
-   await page.waitForFunction(()=>document.getElementById('previewImage').naturalWidth>0);
-   assert(await page.locator('#preview').isVisible());
-   const report=JSON.parse(await page.locator('#previewReport').textContent());
-   assert.strictEqual(await page.locator('#previewImage').evaluate(img=>img.naturalWidth),report.pixels.width);
-   const before=await page.locator('#previewImage').getAttribute('src');
-   await page.click('#demo');await page.click('#next');
-   assert.strictEqual(await page.locator('#previewImage').getAttribute('src'),before,'static preview changed with replay');
+   const count=await page.locator('#previewVariant option').count();previewCount+=count;
+   for(let i=0;i<count;i++){
+    if(count>1)await page.selectOption('#previewVariant',String(i));
+    await page.waitForFunction(()=>document.getElementById('previewImage').complete&&document.getElementById('previewImage').naturalWidth>0);
+    assert(await page.locator('#preview').isVisible());
+    const report=JSON.parse(await page.locator('#previewReport').textContent());
+    assert.strictEqual(await page.locator('#previewImage').evaluate(img=>img.naturalWidth),report.pixels.width);
+    if(report.conversion&&report.conversion.dynamicTextOmitted)assert((await page.locator('#previewCaption').textContent()).includes('динамических надписей'));
+    const before=await page.locator('#previewImage').getAttribute('src');
+    await page.click('#demo');await page.click('#next');
+    assert.strictEqual(await page.locator('#previewImage').getAttribute('src'),before,'static preview changed with replay');
+   }
   }
   await page.selectOption('#scene','BMW_AG_Combustion_Main.ramscene');
   if(!previewNames.includes('BMW_AG_Combustion_Main.ramscene')){
@@ -75,6 +81,6 @@ const session = require('../apps/foxdalas_dashboard/src/maneuver_session');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow');
   await page.screenshot({path:path.join(temp,'mobile.png'),fullPage:true});
   assert.deepStrictEqual(errors,[]);assert(requests.every(x=>x.startsWith('file:')||x.startsWith('blob:')||x.startsWith('data:image/bmp;base64,')),'unexpected network request');
-  console.log('Replay parity, expiry/reset, v2 lanes/route changes, truncation, gzip bounds, malformed input, export, timed playback, scene search, '+previewNames.length+' static previews and mobile layout passed. Screenshots: '+temp);
+  console.log('Replay parity, expiry/reset, v2 lanes/route changes, truncation, gzip bounds, malformed input, export, timed playback, scene search, '+previewCount+' static previews and mobile layout passed. Screenshots: '+temp);
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

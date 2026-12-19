@@ -61,7 +61,7 @@ def header(data):
     return match.end()
 
 
-def resources(data):
+def resources(data, allow_fonts=False):
     start = header(data)
     offsets = Reader(data, start)
     high, low = struct.unpack('<QQ', offsets.take(16))
@@ -75,7 +75,7 @@ def resources(data):
         if kind in seen_types:
             raise ValueError('Duplicate resource type block')
         seen_types.add(kind)
-        if kind not in {21, 55, *range(58, 67)}:
+        if kind not in {21, 55, *range(58, 67)} and not (allow_fonts and kind == 67):
             raise ValueError('Unsupported resource type {} (fonts/text are not implemented)'.format(kind))
         for _ in range(count):
             offset, oid, name = r.pos, r.u32(), r.string()
@@ -86,7 +86,11 @@ def resources(data):
             seen_resources.add(resource_id)
             row = dict(offset=offset, type=kind, id=oid, name=name,
                        contentHash=content, resourceId=resource_id)
-            if 58 <= kind <= 66:
+            if kind == 67:
+                row['fontKind'] = r.u32()
+                if row['fontKind'] not in (1, 2):
+                    raise ValueError('Unsupported font representation')
+            elif 58 <= kind <= 66:
                 row.update(elements=r.u32(), dataType=r.u32())
             elif kind == 55:
                 row.update(width=r.u32(), height=r.u32(), format=r.u32())
@@ -95,6 +99,7 @@ def resources(data):
                                         semantic=r.u32(), textureType=r.u32()) for _ in range(r.count())]
                 row['attributes'] = [dict(name=r.string(), dataType=r.u32(), semantic=r.u32())
                                      for _ in range(r.count())]
+            row['end'] = r.pos
             rows.append(row)
     r.finish()
     if len(rows) != total:
@@ -107,7 +112,7 @@ def resources(data):
         kind = toc.u32()
         content = toc.take(16).hex()
         unpacked, packed, offset, size = struct.unpack('<4I', toc.take(16))
-        if kind not in range(1, 7) or max(unpacked, packed, size) > LIMIT or not size:
+        if kind not in range(1, 9 if allow_fonts else 7) or max(unpacked, packed, size) > LIMIT or not size:
             raise ValueError('Unsupported or excessive low-level resource')
         entries.append((offset, size, content))
     end = toc.pos
@@ -150,7 +155,7 @@ def convert(scene, resource_data):
         if kind in seen_types:
             raise ValueError('Duplicate scene type block')
         seen_types.add(kind)
-        if kind not in {8, 10, 15, 17, 26, 27, 70, 71, 73}:
+        if kind not in {8, 10, 11, 14, 15, 17, 26, 27, 70, 71, 73}:
             raise ValueError('Unsupported scene object type {}'.format(kind))
         if kind in (70, 71, 73):
             edit(block, 4, struct.pack('<I', kind-3), 'October SDK object type')
@@ -164,7 +169,7 @@ def convert(scene, resource_data):
                 r.take(12)
                 if (r.u32(), r.u32()) != (0, 0):
                     raise ValueError('Nested animation objects are not supported')
-            elif kind == 10:
+            elif kind in (10, 11, 14):
                 r.take(12)
             elif kind == 15:
                 r.take(16)
@@ -185,11 +190,11 @@ def convert(scene, resource_data):
             elif kind == 70:
                 r.take(4)
                 references.extend((oid, 15) for oid in r.ids())
-                references.extend((oid, 70) for oid in r.ids())
                 field = r.pos
                 if r.u32() != 0:
-                    raise ValueError('Nonempty additional RenderGroup collection is unsupported')
-                edit(field, 4, b'', 'Empty additional RenderGroup collection')
+                    raise ValueError('RenderGroup text collection requires the explicit static preview mode')
+                edit(field, 4, b'', 'Empty RenderGroup text collection')
+                references.extend((oid, 70) for oid in r.ids())
             elif kind == 71:
                 r.take(4)
                 references.append((r.u32(), 17))

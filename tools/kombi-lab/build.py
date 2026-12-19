@@ -27,22 +27,29 @@ def build(inventory, previews=None):
 
 def load_previews(directories, inventory):
     previews = {}
+    seen = set()
     files = {f['file'] for f in inventory['files']}
     for folder in directories:
+        if folder.resolve() in seen:
+            raise ValueError('Duplicate preview directory')
+        seen.add(folder.resolve())
         report_path, image_path = folder/'result.json', folder/'frame.bmp'
         if report_path.stat().st_size > 1024*1024 or image_path.stat().st_size > 8*1024*1024:
             raise ValueError('Preview too large')
         report = json.loads(report_path.read_text())
         name = report.get('scene', '')+'.ramscene'
-        if name not in files or name in previews:
-            raise ValueError('Unknown or duplicate preview scene')
+        if name not in files:
+            raise ValueError('Unknown preview scene')
         if not all(report.get(k) is True for k in ('sceneLoaded', 'rendererReachedRendered', 'captureWritten')):
             raise ValueError('Preview loading/rendering not confirmed')
         data = image_path.read_bytes()
         report['pixels'] = frame_pixels(data)
         # A screenshot is static evidence, never certification of vehicle behavior.
         report['frameVerified'] = False
-        previews[name] = dict(image='data:image/bmp;base64,'+base64.b64encode(data).decode('ascii'), report=report)
+        preview = dict(image='data:image/bmp;base64,'+base64.b64encode(data).decode('ascii'), report=report)
+        if name not in previews:
+            previews[name] = dict(variants=[])
+        previews[name]['variants'].append(preview)
     return previews
 
 

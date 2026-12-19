@@ -8,6 +8,7 @@ This tooling is separate from the installed application and does not connect to 
 - Extracts `.ramscene` and `.ramres` graphics from the observed SWFL 5c57 container in KOMBI `160_002_002`.
 - Records byte offsets, SHA-256, RAMSES version, observed metadata/action-table boundaries and length-prefixed object-name strings. These names are **not a fully decoded scene graph** or evidence of signal bindings.
 - Builds a self-contained HTML page with scene search, optional native screenshot gallery and journal playback.
+- Provides an explicit main-scene static mode that combines Init/Main resources, inventories text dependencies and omits dynamic text while retaining its transforms. Mesh-name filters isolate graphic layers.
 - Converts the observed HUD serialization subset into private copies for the pinned October 2018 viewer. The adapter records every edit and source/output digest; resource files stay byte-identical.
 - Playback uses the repository's actual `maneuver_session`, `maneuvers`, `lanes` and `route_identity` modules, embedded at build time. Rebuild the page after changing them.
 - Accepts `session.json` v1/v2 and Dashboard diagnostics JSON/gzip archives, displays native status when present, and exports calculated states.
@@ -125,7 +126,7 @@ private OEM artwork and must stay outside the repository. Playback does not chan
 `conversion.json` includes a decoded high-level object/resource inventory and every edit at its
 original byte offset. Conversion checks section boundaries, complete high-level consumption,
 counts, identities, reference types and resource table bounds. Unknown types, missing/ambiguous
-effects, nonempty additional group collections and nested animation objects are rejected.
+effects, nonempty text group collections in the strict subset and nested animation objects are rejected.
 Low-level action payloads are preserved; their full semantics are **not** certified by the adapter.
 
 Changes required by the observed subset:
@@ -134,7 +135,7 @@ Changes required by the observed subset:
 - Resolve GeometryBinding effect content hashes to the corresponding high-level resource IDs.
   Low-level hashes and the resource file are unchanged.
 - Translate RenderGroup, RenderPass and TextureSampler type IDs for the October SDK.
-- Omit the empty additional RenderGroup collection unsupported by that SDK.
+- Omit the empty RenderGroup text collection between the mesh and nested-group collections. Main-scene inspection established that this previously unidentified list contains text object IDs.
 
 The viewer's remote camera uses the display viewport, so the authored `1×1` camera viewport
 is not the cause of the black screenshot. The SDK combines the scene camera with the display
@@ -161,7 +162,7 @@ unmodified pinned October SDK, Mesa software rendering and `hud-camera.json` at 
 | `HUD_High3_Navi` | 45 high-level objects, 11 edits; loaded and RENDERED | Gray navigation rectangle, 70,452 nonblack pixels. No map or arrows. |
 | `HUD_Mid1.5_Navi` | 29 objects, 9 edits; loaded and RENDERED | Gray navigation rectangle, 23,976 nonblack pixels. No map or arrows. |
 | `VehicleFallback` | 136 objects, 27 edits; loaded and RENDERED | OEM vehicle artwork, background and effects, 244,203 nonblack pixels. Multiple states overlap; no state controller is connected. |
-| Other 16 pairs, including BMW main scenes | Rejected before output: unsupported resource type 67 | OEM font/text representation is not implemented. No claim of main cluster rendering. |
+| Other 16 pairs in the strict adapter, including BMW main scenes | Rejected before output: unsupported resource type 67 | Use the separate, explicitly incomplete static mode below for the tested main scene. Full font/text rendering is not implemented. |
 
 Earlier probes established that the unconverted files are incompatible: October's loader fails
 at the metadata marker; removing that extension alone then fails to resolve geometry effects.
@@ -173,3 +174,78 @@ These captures establish that actual scene geometry and resources can be rendere
 SDK after explicit conversion. They are **not** a KOMBI emulator, a complete dashboard simulator,
 or proof that the CarPlay patch delivers video. Remaining work includes font/text support for
 main scenes, state visibility, verified signal bindings and a video input path.
+
+
+## Main-panel static mode: dynamic text is omitted
+
+`static19.py` is a separate diagnostic path. It does not silently broaden the strict adapter.
+The tested pair is `BMW_AG_Combustion_Main` with `BMW_AG_Combustion_Init` shared resources.
+The main file alone is insufficient: appearances and font cascades refer to Init resources.
+
+```sh
+python3 tools/kombi-lab/static19.py \
+  /private/tmp/kombi-lab/assets /private/tmp/kombi-lab/main-static \
+  --shared BMW_AG_Combustion_Init
+python3 tools/kombi-lab/probe-renderer.py \
+  /private/tmp/kombi-renderer/build /private/tmp/kombi-lab/main-static \
+  /private/tmp/kombi-lab/main-frame --scene BMW_AG_Combustion_Main --capture \
+  --camera-json tools/kombi-lab/hud-camera.json
+
+# Isolate meshes whose full path contains ACC (case insensitive).
+python3 tools/kombi-lab/static19.py \
+  /private/tmp/kombi-lab/assets /private/tmp/kombi-lab/main-acc \
+  --shared BMW_AG_Combustion_Init --mesh-name-contains ACC
+python3 tools/kombi-lab/probe-renderer.py \
+  /private/tmp/kombi-renderer/build /private/tmp/kombi-lab/main-acc \
+  /private/tmp/kombi-lab/acc-frame --scene BMW_AG_Combustion_Main --capture \
+  --camera-json tools/kombi-lab/hud-camera.json
+
+python3 tools/kombi-lab/build.py \
+  /private/tmp/kombi-lab/assets/inventory.json /private/tmp/kombi-lab/main.html \
+  --preview /private/tmp/kombi-lab/main-frame --preview /private/tmp/kombi-lab/acc-frame
+```
+
+Different captures of the same scene appear in the variant selector. Duplicate directories are
+rejected. The page labels dynamic-text omissions and black captures; its images remain static
+while the Dashboard model replays events.
+
+The observed main scene contains 40 TextNode objects (type 68), 40 styles (69) and 40 UTF-32
+string objects (93). Their string/style/appearance references resolve, and all font cascades
+resolve against the combined Init/Main resources. Seven font resources (67) use two observed
+representations, tagged 1/2 and backed by low-level payload types 7/8. Their rendering is **not**
+implemented here. Style size/flags values and three trailing TextNode words are recorded;
+unknown semantics are not inferred. Default strings such as `00` are authored data, not telemetry.
+
+The static conversion:
+
+- Deduplicates shared resources, rejects conflicting IDs/payloads, assigns file-local object IDs,
+  rebuilds offsets and retains ordinary resource payload bytes. Font records/payloads are omitted.
+- Replaces each TextNode with a non-drawing GroupNode retaining its ID, transform and hierarchy.
+  Removing these nodes outright breaks parent/child resolution.
+- Removes text styles, strings, text-only appearances and text RenderGroup memberships.
+  Keeping orphaned text appearances produces missing-sampler validation errors, so they are not
+  disguised as warning-only success. Static lettering baked into textures remains visible.
+- Applies the strict adapter to the intermediate scene, recording both conversion stages.
+- Optionally clears only the `isVisible` byte in known CompoundRenderable actions for unselected
+  meshes. Matching meshes retain original visibility. Filters are ORed, unmatched filters fail,
+  and filtering does not represent a vehicle signal or enable a hidden state.
+
+`conversion.json` records original scene/resource digests, resource assignments, omitted text,
+font dependencies, structural changes, visibility byte edits and strict compatibility edits.
+Before rendering, the probe checks that the manifest matches both input files and carries its
+limitations into `result.json` and the gallery.
+
+Verified with the unchanged October SDK and the same offline camera:
+
+| Main-scene variant | Native result | Nonblack pixels at 1280×480 |
+| --- | --- | --- |
+| Original graphic visibility, dynamic text omitted | Loaded, validated without ERROR entries, RENDERED; panel artwork and overlapping state graphics | 355,424 |
+| Mesh path contains `ACC` | Loaded and RENDERED; assist-system artwork, 622 originally visible meshes hidden | 228,197 |
+| Mesh path contains `Navi` | Loaded and RENDERED, but entirely black; 720 originally visible meshes hidden | 0 |
+
+The Navi capture is retained as a negative result. It does not prove a broken video pipeline or
+absence of navigation support: runtime state, dynamic geometry and video input are not connected.
+These experiments do not establish which KOMBI state the installed CarPlay patch activates.
+Only the stated BMW main pair has been native-tested in this mode; other themes need separate
+compatibility checks. The remaining work is text rendering, state control and verified integration
+of recorded navigation observations with scene objects.

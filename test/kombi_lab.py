@@ -19,6 +19,7 @@ adapter_spec = importlib.util.spec_from_file_location('adapter', Path(__file__).
 adapter = importlib.util.module_from_spec(adapter_spec)
 adapter_spec.loader.exec_module(adapter)
 import build as builder
+import static19
 
 
 def ints(*values):
@@ -70,6 +71,36 @@ def synthetic_scene(extra=0, effect=CONTENT, target=0):
     metadata = struct.pack('<Q15I', 1, *([1]*15))+string('synthetic')
     metadata += bytes.fromhex('0001000000010000')+b'RAMS'+ints(1, 3)
     return HEADER+metadata+b'abc'+ints(2, 0)+high
+
+
+def font_resources():
+    effect = ints(1)+string('effect')+CONTENT+RESOURCE+ints(0, 0)
+    font = ints(2)+string('font')+b'd'*16+b'c'*16+ints(1)
+    high = ints(2, 2, 21, 1)+effect+ints(67, 1)+font
+    low = len(HEADER)+16+len(high)
+    toc = ints(2, 6)+CONTENT+ints(1, 0, low+76, 1)
+    toc += ints(7)+b'd'*16+ints(1, 0, low+77, 1)
+    return HEADER+struct.pack('<QQ', len(HEADER)+16, low)+high+toc+b'xy'
+
+
+def text_scene():
+    base = synthetic_scene()
+    metadata, counter, _, rows = static19.parse_scene(base)
+    grouped = {}
+    for row in rows:
+        raw = base[row['offset']:row['end']]
+        if row['type'] == 70:
+            raw = base[row['offset']:row['bodyOffset']]+ints(0, 1, 6, 1, 20, 0)
+        grouped[row['type']] = [raw]
+    inputs = b''.join(CONTENT+string('input')+ints(19, 24, 1, 0) for _ in range(3))
+    grouped[68] = [ints(20)+string('label')+ints(2, 1, 2, 21, 22, 23)+inputs+ints(1, 0, 0)]
+    grouped[69] = [ints(22)+string('style')+ints(43, 63, 1)+b'c'*16]
+    grouped[93] = [ints(21)+string('')+ints(2)+b'00'.decode().encode('utf-32-le')+ints(0)]
+    grouped[26].append(ints(23)+string('text appearance')+RESOURCE+ints(0, 0, 0, 0))
+    high = base[metadata['highLevelOffset']:counter]+ints(sum(map(len, grouped.values())), len(grouped))
+    for kind, records in sorted(grouped.items()):
+        high += ints(kind, len(records))+b''.join(records)
+    return base[:metadata['highLevelOffset']]+high
 
 
 def container(name='/eMMCgp1/Test.ramscene', body=b'[RamsesVersion:19.0.0]\n[GitHash:abc123]\n'):
@@ -155,7 +186,7 @@ class Extraction(unittest.TestCase):
             (folder/'frame.bmp').write_bytes(tiny_bmp())
             (folder/'result.json').write_text(json.dumps(report))
             previews = builder.load_previews([folder], inventory)
-            observed = previews['test.ramscene']['report']
+            observed = previews['test.ramscene']['variants'][0]['report']
             self.assertEqual(observed['pixels']['nonBlackPixels'], 1)
             self.assertFalse(observed['frameVerified'])
             with self.assertRaises(ValueError):
@@ -216,6 +247,73 @@ class Adapter(unittest.TestCase):
         for i in range(len(resources)):
             with self.assertRaises(ValueError):
                 adapter.convert(scene, resources[:i])
+
+
+class StaticPreview(unittest.TestCase):
+    def test_text_inventory_shared_deduplication_and_preserved_transforms(self):
+        scene, resource_data = text_scene(), font_resources()
+        result, packed, manifest = static19.prepare(scene, [('init', resource_data), ('main', resource_data)])
+        self.assertEqual(len(adapter.resources(packed)), 1)
+        self.assertEqual(len(manifest['textInventory']), 1)
+        self.assertEqual(manifest['textInventory'][0]['defaultText'], '00')
+        self.assertEqual(manifest['textInventory'][0]['style']['fontResources'], [(b'c'*16).hex()])
+        self.assertEqual(manifest['compatibility']['outputSceneSha256'], static19.digest(result))
+        objects = {row['id']: row['type'] for row in manifest['compatibility']['objects']}
+        self.assertEqual(objects[20], 10)  # Keep the text node in the graph, without glyph geometry.
+        for omitted in [21, 22, 23]:
+            self.assertNotIn(omitted, objects)
+        h = extract.scene_header(scene, len(HEADER))
+        self.assertEqual(scene[h['markerOffset']:h['highLevelOffset']],
+                         result[h['markerOffset']-8:h['highLevelOffset']-8])
+        self.assertEqual(scene, text_scene())
+        self.assertEqual(resource_data, font_resources())
+
+    def test_missing_fonts_conflicting_ids_and_bad_text_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'font cascade'):
+            static19.prepare(text_scene(), [('main', synthetic_resources())])
+        with self.assertRaisesRegex(ValueError, 'Conflicting shared resource'):
+            static19.merge_resources([('a', synthetic_resources()), ('b', synthetic_resources().replace(b'effect', b'EFFECT'))])
+        with self.assertRaisesRegex(ValueError, 'Conflicting shared resource'):
+            static19.merge_resources([('a', font_resources()), ('b', font_resources().replace(b'font', b'FONT'))])
+        scene = text_scene()
+        with self.assertRaises(ValueError):
+            static19.parse_scene(scene[:-4]+ints(1))
+        for i in range(len(scene)):
+            with self.assertRaises(ValueError):
+                static19.parse_scene(scene[:i])
+
+    def test_filter_changes_only_visibility_of_unselected_meshes(self):
+        # Two complete CompoundRenderable actions with known handles, both visible.
+        first = ints(0, 0, 0, 6)+CONTENT+ints(0)+b'\1'+ints(1, 0, 0)
+        second = ints(1, 1, 0, 6)+CONTENT+ints(0)+b'\1'+ints(1, 0, 0)
+        scene = b'RAMS'+ints(2, 98)+first+second+ints(131, 0, 131, 49)
+        metadata = dict(markerOffset=0, actionTableOffset=110, actionCount=2, actionBytes=98)
+        rows = [dict(type=15, renderableHandle=0, name='Navigation'), dict(type=15, renderableHandle=1, name='ACC')]
+        output, edits = static19.filter_meshes(scene, metadata, rows, ['Navi'])
+        self.assertEqual([(i, a, b) for i, (a, b) in enumerate(zip(scene, output)) if a != b], [(97, 1, 0)])
+        self.assertEqual(edits[0]['mesh'], 'ACC')
+        self.assertEqual(static19.filter_meshes(scene, metadata, rows, ['Navi', 'ACC'])[0], scene)
+        with self.assertRaises(ValueError):
+            static19.filter_meshes(scene, metadata, rows, ['missing'])
+        with self.assertRaises(ValueError):
+            static19.filter_meshes(scene, metadata, rows, ['Navi', 'missing'])
+        mutation = b'RAMS'+ints(3, 103)+first+second+ints(1)+b'\1'+ints(131, 0, 131, 49, 40, 98)
+        with self.assertRaisesRegex(ValueError, 'Separate renderable mutations'):
+            static19.filter_meshes(mutation, dict(metadata, actionCount=3, actionBytes=103, actionTableOffset=115), rows, ['Navi'])
+
+    def test_probe_rejects_mismatched_conversion_manifest(self):
+        scene, resource, manifest = static19.prepare(text_scene(), [('main', font_resources())])
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            path = folder/'scene.ramres'
+            path.write_bytes(resource)
+            (folder/'conversion.json').write_text(json.dumps(manifest))
+            self.assertEqual(probe.conversion_summary(folder, scene, path)['dynamicTextOmitted'], 1)
+            with self.assertRaises(ValueError):
+                probe.conversion_summary(folder, scene+b'x', path)
+            path.write_bytes(resource+b'x')
+            with self.assertRaises(ValueError):
+                probe.conversion_summary(folder, scene, path)
 
 
 if __name__ == '__main__':

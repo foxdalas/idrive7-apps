@@ -10,8 +10,30 @@ import tempfile
 import sys
 import time
 import math
+import hashlib
 from capture import frame_pixels
 from extract import HEADER, scene_header
+
+
+def conversion_summary(folder, scene_data, resource_path):
+    path = folder/'conversion.json'
+    if not path.exists():
+        return None
+    if path.stat().st_size > 32*1024*1024:
+        raise ValueError('Conversion manifest too large')
+    manifest = json.loads(path.read_text())
+    if manifest.get('outputSceneSha256') != hashlib.sha256(scene_data).hexdigest():
+        raise ValueError('Conversion manifest does not match the scene')
+    expected = manifest.get('unchangedResourcesSha256') or manifest.get('resources', {}).get('outputSha256')
+    digest = hashlib.sha256()
+    with resource_path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024*1024), b''):
+            digest.update(chunk)
+    if digest.hexdigest() != expected:
+        raise ValueError('Conversion manifest does not match the resources')
+    return dict(profile=manifest['profile'], dynamicTextOmitted=len(manifest.get('textInventory', [])),
+                meshNameFilters=manifest.get('meshNameFilters', []),
+                hiddenMeshes=len(manifest.get('visibilityEdits', [])), limitations=manifest['limitations'])
 
 
 def camera_arguments(camera):
@@ -81,6 +103,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='kombi-viewer-') as temp:
         staging = Path(temp)
         data = sources[0].read_bytes()
+        conversion = conversion_summary(a.assets, data, sources[1])
         if a.experimental_metadata_layout:
             header = HEADER.match(data)
             parsed = scene_header(data, header.end()) if header else None
@@ -124,6 +147,7 @@ def main():
     report.update(scene=a.scene, experimentalMetadataLayout=a.experimental_metadata_layout)
     report['captureWritten'] = (a.output/'frame.bmp').is_file()
     report['cameraOverride'] = camera if a.camera_json else None
+    report['conversion'] = conversion
     if report['captureWritten']:
         try:
             with (a.output/'frame.bmp').open('rb') as capture:
