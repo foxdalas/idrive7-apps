@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
+const crypto = require('crypto');
 const {pathToFileURL} = require('url');
 const {chromium} = require('playwright-core');
 const session = require('../apps/foxdalas_dashboard/src/maneuver_session');
@@ -34,6 +35,8 @@ const session = require('../apps/foxdalas_dashboard/src/maneuver_session');
    }
   }
   await page.selectOption('#scene','BMW_AG_Combustion_Main.ramscene');
+  const graph=await page.evaluate(()=>graphs['BMW_AG_Combustion_Main.ramscene']);
+  if(graph){assert(await page.locator('#graphPanel').isVisible());assert.strictEqual(await page.locator('#graphRows p').count(),graph.matches.length);}
   if(!previewNames.includes('BMW_AG_Combustion_Main.ramscene')){
    assert(!(await page.locator('#preview').isVisible()));
    assert(await page.locator('#previewMissing').isVisible());
@@ -41,17 +44,42 @@ const session = require('../apps/foxdalas_dashboard/src/maneuver_session');
   }
   await page.click('#demo');assert.strictEqual(await page.locator('#status').innerText(),'observed');
   const log = await page.evaluate(()=>JSON.parse(JSON.stringify(recording)));
+  const demoBindings = await page.evaluate(()=>JSON.parse(JSON.stringify(bindings)));
+  assert.strictEqual(await page.locator('#cueCanvas #guidance').count(),1);
+  assert.strictEqual(await page.locator('#cueCanvas #junction').count(),1);
+  assert.strictEqual(await page.locator('#cueCanvas #lane-arrows').count(),1);
+  await page.evaluate(()=>document.fonts.ready);
+  await page.locator('#cueCanvas').screenshot({path:path.join(temp,'cue.png')});
+  const expectedBindingDigest=crypto.createHash('sha256').update(JSON.stringify(log)).digest('hex');
+  const bindingDownload=page.waitForEvent('download');await page.click('#exportBinding');const bd=await bindingDownload;
+  await bd.saveAs(path.join(temp,'bindings.json'));
+  const bindingFile=JSON.parse(fs.readFileSync(path.join(temp,'bindings.json'),'utf8'));
+  assert.strictEqual(bindingFile.recordingSha256,expectedBindingDigest);assert.deepStrictEqual(bindingFile.bindings,demoBindings);
+  await page.check('#compactCue');assert.strictEqual(await page.locator('#cueCanvas [data-layout="compact"]').count(),1);
+  await page.uncheck('#compactCue');
+  await page.evaluate(()=>show(1500));assert.strictEqual(await page.locator('#cueCanvas #lane-arrows').count(),0);
+  assert.strictEqual(await page.locator('#cueCanvas #guidance').count(),1);
+  await page.click('#play');assert.strictEqual(await page.locator('#cueCanvas #lane-arrows').count(),0,'resume rewound expired lanes');
+  await page.click('#play');await page.evaluate(()=>show());
   const expected=session.replay(JSON.stringify(log)).frames;
   assert.deepStrictEqual(await page.evaluate(()=>JSON.parse(JSON.stringify(frames))),expected);
   for(let i=1;i<expected.length;i++){
    await page.click('#next');assert.deepStrictEqual(JSON.parse(await page.locator('#frame').innerText()),expected[i]);
   }
   assert.strictEqual(await page.locator('#status').innerText(),'stopped');
-  await page.click('#back');assert.strictEqual(await page.locator('#status').innerText(),'observed');
+  await page.click('#back');assert.strictEqual(await page.locator('#status').innerText(),expected[expected.length-2].status);
   const archive=path.join(temp,'test.json.gz');fs.writeFileSync(archive,zlib.gzipSync(JSON.stringify({version:1,app:'Dashboard',navigation:log,native:{status:'test'}})));
   await page.setInputFiles('#file',archive);await page.waitForFunction(()=>document.getElementById('source').textContent==='test.json.gz');
   assert.deepStrictEqual(await page.evaluate(()=>JSON.parse(JSON.stringify(frames))),expected);
   assert(JSON.parse(await page.locator('#native').textContent()).status==='test');
+  assert.strictEqual(await page.locator('#cueCanvas svg').count(),0,'fixture bindings leaked into an imported journal');
+  assert((await page.locator('#cueStatus').innerText()).includes('отдельная офлайн-привязка'));
+  await page.setInputFiles('#bindingFile',path.join(temp,'bindings.json'));
+  await page.waitForFunction(()=>document.getElementById('bindingSource').textContent.startsWith('ОФЛАЙН-ГИПОТЕЗА'));
+  assert.strictEqual(await page.locator('#cueCanvas #lane-arrows').count(),1);
+  await page.setInputFiles('#bindingFile',{name:'wrong-bindings.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...bindingFile,recordingSha256:'0'.repeat(64)}))});
+  await page.waitForFunction(()=>document.getElementById('error').textContent.includes('Привязка не соответствует'));
+  assert.strictEqual(await page.locator('#cueCanvas #guidance').count(),1,'invalid sidecar changed prior binding');
   await page.setInputFiles('#file',{name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')});
   await page.waitForFunction(()=>document.getElementById('error').textContent.includes('Invalid journal'));
   assert.strictEqual(await page.locator('#source').innerText(),'test.json.gz');
@@ -68,6 +96,7 @@ const session = require('../apps/foxdalas_dashboard/src/maneuver_session');
   ]};
   await page.setInputFiles('#file',{name:'v2.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(v2))});
   await page.waitForFunction(()=>document.getElementById('source').textContent.includes('v2.json'));
+  assert.strictEqual(await page.locator('#cueCanvas svg').count(),0);
   assert((await page.locator('#source').innerText()).includes('пропущено 3'));
   const v2expected=session.replay(JSON.stringify(v2)).frames;
   assert(v2expected[0].lanes.value);assert.strictEqual(v2expected[1].lanes.value,null);
@@ -80,7 +109,7 @@ const session = require('../apps/foxdalas_dashboard/src/maneuver_session');
   if(previewNames.length)await page.selectOption('#scene',previewNames[0]);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow');
   await page.screenshot({path:path.join(temp,'mobile.png'),fullPage:true});
-  assert.deepStrictEqual(errors,[]);assert(requests.every(x=>x.startsWith('file:')||x.startsWith('blob:')||x.startsWith('data:image/bmp;base64,')),'unexpected network request');
-  console.log('Replay parity, expiry/reset, v2 lanes/route changes, truncation, gzip bounds, malformed input, export, timed playback, scene search, '+previewCount+' static previews and mobile layout passed. Screenshots: '+temp);
+  assert.deepStrictEqual(errors,[]);assert(requests.every(x=>x.startsWith('file:')||x.startsWith('blob:')||x.startsWith('data:image/bmp;base64,')||x.startsWith('data:font/ttf;base64,')),'unexpected network request');
+  console.log('Replay parity, cue rendering/expiry, binding isolation and identity, v2 lanes/routes, gzip bounds, export, playback, '+previewCount+' static previews and mobile layout passed. Screenshots: '+temp);
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

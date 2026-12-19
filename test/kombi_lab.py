@@ -20,6 +20,7 @@ adapter = importlib.util.module_from_spec(adapter_spec)
 adapter_spec.loader.exec_module(adapter)
 import build as builder
 import static19
+import graph19
 
 
 def ints(*values):
@@ -101,6 +102,27 @@ def text_scene():
     for kind, records in sorted(grouped.items()):
         high += ints(kind, len(records))+b''.join(records)
     return base[:metadata['highLevelOffset']]+high
+
+
+def graph_scene(mesh=True, cycle=False):
+    count = 3 if mesh else 2
+    actions = [(2, ints(0, i)) for i in range(count)]+[(6, ints(0, 1))]
+    if mesh:
+        actions.append((6, ints(1, 2)))
+    if cycle:
+        actions.append((6, ints(count-1, 0)))
+    payload, table = b'', b''
+    for kind, body in actions:
+        table += ints(kind, len(payload))
+        payload += body
+    metadata = struct.pack('<Q15I', 1, *([count]*15))+string('graph')
+    metadata += bytes.fromhex('0001000000010000')+b'RAMS'+ints(len(actions), len(payload))
+    high = ints(1)+string('graph')+b'\0'*8+ints(count, 2 if mesh else 1)
+    high += ints(10, 2)+ints(2)+string('NavigationContainer')+ints(0, 1, 0)
+    high += ints(3)+string('NavigationContainer|NaviBBLaneGuiding')+ints(1, 1, 1)
+    if mesh:
+        high += ints(15, 1, 4)+string('mesh')+ints(2, 1, 2, 0, 0, 0)
+    return HEADER+metadata+payload+table+high
 
 
 def container(name='/eMMCgp1/Test.ramscene', body=b'[RamsesVersion:19.0.0]\n[GitHash:abc123]\n'):
@@ -314,6 +336,32 @@ class StaticPreview(unittest.TestCase):
             path.write_bytes(resource+b'x')
             with self.assertRaises(ValueError):
                 probe.conversion_summary(folder, scene, path)
+
+
+class SceneGraph(unittest.TestCase):
+    def test_descendants_are_links_not_name_guesses(self):
+        graph = graph19.inspect(graph_scene())
+        self.assertEqual(graph['nodeCount'], 3)
+        self.assertEqual(graph['matches'][0]['descendantNodes'], 2)
+        self.assertEqual(graph['matches'][1]['descendantMeshes'], 1)
+        self.assertEqual(graph['matches'][1]['parent'], 'NavigationContainer')
+        self.assertEqual(graph['matches'][1]['signalBinding'], 'unverified')
+        empty = graph19.inspect(graph_scene(mesh=False))
+        self.assertEqual(empty['matches'][1]['descendantNodes'], 0)
+        self.assertEqual(empty['matches'][1]['descendantMeshes'], 0)
+        with self.assertRaisesRegex(ValueError, 'Cyclic'):
+            graph19.inspect(graph_scene(cycle=True))
+
+    def test_graph_must_match_inventory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            p = Path(temp)/'test.ramscene'
+            data = graph_scene()
+            p.write_bytes(data)
+            inventory = dict(files=[dict(file=p.name, sha256=static19.digest(data))])
+            self.assertEqual(builder.load_graphs([p], inventory)[p.name]['nodeCount'], 3)
+            inventory['files'][0]['sha256'] = '0'*64
+            with self.assertRaisesRegex(ValueError, 'does not match inventory'):
+                builder.load_graphs([p], inventory)
 
 
 if __name__ == '__main__':

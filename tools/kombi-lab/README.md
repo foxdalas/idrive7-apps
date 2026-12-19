@@ -249,3 +249,82 @@ These experiments do not establish which KOMBI state the installed CarPlay patch
 Only the stated BMW main pair has been native-tested in this mode; other themes need separate
 compatibility checks. The remaining work is text rendering, state control and verified integration
 of recorded navigation observations with scene objects.
+
+## Navigation graph evidence and live cue playback
+
+The lab now renders the application's **cue component** through the unmodified production chain
+`native_guidance.build → guidance.guidance → map.cue`. It embeds the application's Liberation Sans
+Regular/Bold fonts. The component is cropped in its own map-local coordinate system and shown
+separately from the static OEM capture. It does not call `map.compose`, provide a video frame,
+authorize a physical surface, send SOME/IP, or attach geometry to KOMBI. A visible cue is not proof
+that the full vehicle display pipeline would show it.
+
+Select **Учебный сценарий**, then step or play. The authored fixture demonstrates a right fork,
+three lanes, independent lane expiry, decreasing distance, a left maneuver, cue expiry and reset.
+**Компактно** uses the actual application's compact layout. Playback preserves the paused virtual
+time, so resuming does not revive expired lanes. All fixture associations are explicitly synthetic.
+Loading any journal discards the previous associations, including those from the demo.
+
+For imported vehicle journals the cue stays hidden unless an explicit offline binding is supplied.
+The existing application's route/UID/epoch/time/distance/lane checks still apply. The lab never
+converts an unknown raw distance, chooses an arbitrary lane row, or silently treats a getter reply
+as permission to display an overlay. Returned diagnostic state always has
+`vehicleDisplayAuthorized: false` and `oemBinding: "unverified"`.
+
+**Экспорт привязки** exports the current fixture/user bindings, or a template containing one `null`
+per event. **Открыть офлайн-привязку** imports a JSON sidecar:
+
+```json
+{
+  "version": 1,
+  "kind": "offline-render-bindings",
+  "recordingSha256": "64 lowercase hexadecimal characters",
+  "bindings": [null]
+}
+```
+
+The digest is SHA-256 of UTF-8 `JSON.stringify(journal)` after parsing (for a diagnostics archive,
+its `navigation` object), not of the original compressed/file bytes. The bindings array must match
+the event count. Non-null entries use the application's `native_guidance.build` binding contract:
+`nativeRoute`, `maneuverUid`, `observationEpoch`, `observedAt`, `epoch`, `revision`, `index`,
+`remainingMeters`, `expires`, and optional `lanes` association. Export the synthetic scenario to
+inspect a complete working example. Actual associations/measurements require independent evidence;
+the UI labels every imported binding as an **offline hypothesis**. The digest only prevents applying
+a sidecar to the wrong journal; it does not certify its contents. Invalid sidecars preserve the
+previous binding. Switching journals clears it.
+
+Inspect an original scene's navigation groups and include them in the page:
+
+```sh
+python3 tools/kombi-lab/graph19.py \
+  /private/tmp/kombi-lab/assets/BMW_AG_Combustion_Main.ramscene \
+  /private/tmp/kombi-lab/navigation-graph.json
+python3 tools/kombi-lab/build.py \
+  /private/tmp/kombi-lab/assets/inventory.json /private/tmp/kombi-lab/playback.html \
+  --preview /private/tmp/kombi-lab/main-frame \
+  --scene-graph /private/tmp/kombi-lab/assets/BMW_AG_Combustion_Main.ramscene
+```
+
+The graph inspector joins high-level node handles with serialized AllocateNode/AddChild actions,
+checks allocation/identity, parent uniqueness and acyclicity, and counts actual descendant meshes.
+It does not infer a hierarchy from path-like names. The builder requires the scene digest to match
+the extraction inventory. Unsupported node mutation layouts stop inspection.
+
+Observed in the tested main scene: 2,405 serialized nodes. `FAS/NavigationContainer` has five children:
+`NaviBBComingRoad`, `NaviBBComingRoad_MSPORT`, `NaviBBLaneGuiding`, `NaviBBGuidingLabels`, and
+`NaviBBGuidingLabelsDCS`. All five have **zero children and zero descendant meshes** in this saved
+scene. Their presence under FAS does not establish that our patch activates ACC. The capture alone
+cannot reveal geometry supplied at runtime or by other scenes, nor the signal-to-object mapping.
+This is why the lab does not draw the application's arrows into these nodes and label them OEM.
+
+Additional verification:
+
+```sh
+node test/kombi_playback.js
+python3 test/kombi_lab.py
+node test/kombi_lab_browser.js /private/tmp/kombi-lab/playback.html
+```
+
+Tests cover production cue parity, lane/cue expiry, compact mode, mismatched route/binding identity,
+import isolation, graph descendants/cycles/inventory identity, embedded fonts, sidecar round trips,
+and preserving the independence of static native frames and the dynamic cue component.
