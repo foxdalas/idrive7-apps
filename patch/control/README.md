@@ -99,3 +99,23 @@ Offline checks: `test/control_state.js`, `test/control_protocol.js`,
 `test/control_observe.js`, `test/patch_control.js` and `test/rhmi.js`.
 The protocol test uses an in-memory transport, and process reads use fixtures;
 no root daemon, Unix socket or target process is started by these checks.
+
+### Video failure diagnostics
+
+Dashboard preserves the decoder feed's bounded `reason` and `page` strings
+through the control service and displays them beside frame age. Older services
+without these optional fields remain compatible. Invalid optional text is omitted.
+
+Audited against the bundled corresponding source: `main.cpp` takes pictures from
+`VideoProducer`, offers them to `MapFeeds`, and polls the renderer. `MapFeed::status`
+distinguishes renderer connection failure, a frozen phone stream, hidden hosting,
+a slot held by stock navigation or another app, and suspension under a cluster
+alert. Its `page` includes decoder status. The frame ID is recorded before offering
+the picture to the renderer; neither that counter nor renderer state proves visible
+pixels on the physical cluster.
+
+The shipped profile uses AVB stream `media_transport.avb_streaming.15`, targets
+`map` via `/dev/shm/cluster-render/render.sock`, and enables the cluster feed.
+It leaves BMW guidance enabled and the decoder's custom turn card off. Seeing
+stock manoeuvre guidance therefore does not establish that the video path works.
+A capture from the failed vehicle run is still needed to select the actual cause.

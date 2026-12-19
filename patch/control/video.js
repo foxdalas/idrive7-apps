@@ -27,7 +27,8 @@ function observe(executable,now,io) {
     if(!state||target===null||!identity())return unavailable('invalid decoder status');
     return {available:true,pid:v.pid,frameId:v.frameId,
       frameAgeMs:v.frameAgeMs<0?-1:v.frameAgeMs+Math.ceil(age),
-      state:state,target:target,bmwRoute:v.feed.bmw_route===1};
+      state:state,target:target,bmwRoute:v.feed.bmw_route===1,
+      reason:text(v.feed.reason)||'',page:text(v.feed.page)||''};
   }catch(_){return unavailable('decoder unavailable');}
 }
 module.exports={observe:observe};

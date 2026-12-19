@@ -52,7 +52,9 @@ function create(render,connect,clock={setTimeout,clearTimeout}) {
     if(!v||!v.available)return 'Native video  /  '+(v&&v.reason||'Unavailable');
     return 'Native video  /  '+v.state+'  /  Frame '+v.frameId+
       (v.frameAgeMs>=0?'  /  '+v.frameAgeMs+' ms ago':'  /  No decoded frame')+
-      (v.bmwRoute?'  /  BMW route':'');
+      (v.bmwRoute?'  /  BMW route':'')+
+      (v.reason?'  /  '+v.reason:'')+
+      (v.page?'  /  '+v.page:'');
   }
   return {start,stop,text,videoText,pipeline:()=>active&&state.video?JSON.parse(JSON.stringify(state.video)):null,
     canEnable:()=>active&&!busy&&state.canEnable,
@@ -67,6 +69,7 @@ function videoStatus(v){
   if(!Number.isInteger(v.pid)||v.pid<=0||typeof v.frameId!=='string'||!/^[0-9]{1,20}$/.test(v.frameId)||
     !Number.isSafeInteger(v.frameAgeMs)||v.frameAgeMs< -1||!clean(v.state)||!clean(v.target)||
     typeof v.bmwRoute!=='boolean')return null;
-  return {available:true,pid:v.pid,frameId:v.frameId,frameAgeMs:v.frameAgeMs,state:v.state,target:v.target,bmwRoute:v.bmwRoute};
+  return {available:true,pid:v.pid,frameId:v.frameId,frameAgeMs:v.frameAgeMs,state:v.state,target:v.target,bmwRoute:v.bmwRoute,
+    reason:clean(v.reason)?v.reason:'',page:clean(v.page)?v.page:''};
 }
 module.exports={create};

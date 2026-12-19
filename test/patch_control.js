@@ -8,8 +8,10 @@ function connect(){socket=new EventEmitter();socket.destroy=()=>{};socket.setTim
 function response(enabled,actual,video){socket.emit('data',Buffer.from(JSON.stringify({version:1,ok:true,enabled,actual,ready:true,video,
   canEnable:!enabled,canDisable:enabled||actual==='patched',pending:enabled?actual!=='patched':actual==='patched',reason:'test'})+'\n'));}
 const c=create(()=>renders++,connect,clock);c.start();socket.emit('connect');assert.strictEqual(requests[0].cmd,'status');
-response(false,'stock',{available:true,pid:42,frameId:'99',frameAgeMs:100,state:'shown',target:'map',bmwRoute:false});
+response(false,'stock',{available:true,pid:42,frameId:'99',frameAgeMs:100,state:'shown',target:'map',bmwRoute:false,reason:'the stock map holds the slot',page:'decoder ready'});
 assert(c.videoText().includes('Frame 99'));c.pipeline().state='tampered';assert.strictEqual(c.pipeline().state,'shown');
+assert(c.videoText().includes('the stock map holds the slot'));
+assert.strictEqual(c.pipeline().page,'decoder ready');
 assert(c.canEnable());c.enable();socket.emit('connect');assert.strictEqual(requests[1].cmd,'enable');
 c.disable();assert.strictEqual(requests.length,2,'busy suppresses duplicate commands');
 response(true,'stock');assert(c.text().includes('Restart head unit'));
