@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KOMBI · лаборатория Dashboard</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#101419;color:#e4e9ef}*{box-sizing:border-box}body{max-width:1450px;margin:auto;padding:32px}h1{font-size:30px;margin:6px 0 12px}h2{font-size:20px;margin-top:0}p{line-height:1.55}.muted{color:#a7b3c2}.eyebrow{letter-spacing:.13em;color:#69d7cc;font-size:12px}.notice{border-left:3px solid #e7af60;background:#28231c;padding:14px 18px;line-height:1.5;margin:24px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.panel{min-width:0;background:#191f27;border:1px solid #303a47;border-radius:12px;padding:24px}button,.upload,select,input{font:inherit;border:1px solid #465363;border-radius:6px;background:#222d39;color:inherit;padding:10px 12px}button,.upload{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:hover:not(:disabled),.upload:hover{background:#324354}input[type=range]{width:100%;padding:0;accent-color:#69d7cc}input[type=search],select{width:100%;margin-bottom:12px}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:15px 0}.toolbar select{width:auto;margin:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:12px;background:#101419;border-radius:6px;padding:14px;max-height:430px;overflow:auto}#labels{height:400px;overflow:auto;font:12px ui-monospace,monospace;line-height:1.6}#labels div{padding:9px 0;border-bottom:1px solid #303a47;overflow-wrap:anywhere}#labels small{color:#91a1b5}#error{color:#ffc586;white-space:pre-wrap}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metrics div{background:#11171e;padding:12px;border-radius:6px}.metrics strong{display:block;font-size:20px;margin-top:8px}.metrics small{color:#a7b3c2}details{margin-top:16px}summary{cursor:pointer}a{color:#69d7cc}@media(max-width:850px){.grid{grid-template-columns:1fr}body{padding:18px}.metrics{grid-template-columns:1fr}}
+</style>
+<header><div class="eyebrow">KOMBI / OFFLINE LAB</div><h1>Ресурсы приборки и поведение Dashboard</h1><p class="muted">Файлы остаются на этом компьютере. Подключение к машине не используется.</p></header>
+<div class="notice"><strong>Штатный рендер ещё не подключён.</strong> Слева — имена объектов, извлечённые из настоящих сцен. Справа — воспроизведение журнала настоящим кодом Dashboard. Связь между сообщениями и объектами сцены пока не установлена; эта страница не подтверждает вывод карты на приборку.</div>
+<div class="grid"><section class="panel"><h2>Сцены KOMBI</h2><select id="scene" aria-label="Сцена"></select><p id="sceneInfo" class="muted"></p><input id="search" type="search" placeholder="Поиск: Navi, LaneGuiding, ACC…" aria-label="Поиск объектов"><p id="count" class="muted"></p><div id="labels"></div><details><summary>Происхождение файла</summary><pre id="provenance"></pre></details></section>
+<section class="panel"><h2>Воспроизведение событий</h2><p class="muted">Открой session.json или архив dashboard-diagnostics.json.gz из приложения.</p><div class="toolbar"><label class="upload">Открыть запись<input id="file" type="file" accept=".json,.gz" hidden></label><button id="demo">Учебный сценарий</button></div><p id="source" class="muted">Запись не загружена</p><p id="error" role="alert"></p><div class="toolbar"><button id="back" disabled aria-label="Предыдущее событие">←</button><button id="play" disabled>Воспроизвести</button><button id="next" disabled aria-label="Следующее событие">→</button><select id="speed" aria-label="Скорость"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select><button id="save" disabled>Экспорт состояний</button></div><input id="timeline" type="range" min="0" max="0" value="0" disabled aria-label="Событие"><p id="position" class="muted">Нет событий</p><div class="metrics"><div><small>Состояние</small><strong id="status">—</strong></div><div><small>Манёвр</small><strong id="direction">—</strong></div><div><small>Дистанция</small><strong id="distance">—</strong></div></div><details open><summary>Состояние модели приложения</summary><pre id="frame">—</pre></details><details><summary>Входное событие</summary><pre id="event">—</pre></details><details><summary>Диагностика native-службы из архива</summary><pre id="native">Нет данных</pre></details></section></div>
+<script>
+'use strict';
+/* INVENTORY */
+const factories = {}, cache = {};
+const Buffer = {byteLength: text => new TextEncoder().encode(text).length};
+/* MODULES */
+function require(name){if(!cache[name]){if(!factories[name])throw Error('Unknown module '+name);const m={exports:{}};cache[name]=m;factories[name](m,m.exports,require);}return cache[name].exports;}
+const $=id=>document.getElementById(id), session=require('./maneuver_session.js');
+let recording=null, frames=[], index=0, timer=null, token=0;
+function text(id,value){$(id).textContent=value;}
+const sceneFiles=inventory.files.filter(f=>f.file.endsWith('.ramscene'));
+for(const f of sceneFiles){const o=document.createElement('option');o.value=f.file;o.textContent=f.file; $('scene').append(o);}
+if(sceneFiles.some(f=>f.file==='BMW_AG_Combustion_Main.ramscene'))$('scene').value='BMW_AG_Combustion_Main.ramscene';
+function showScene(){const f=sceneFiles.find(f=>f.file===$('scene').value);$('labels').replaceChildren();if(!f)return;
+ text('sceneInfo',`RAMSES ${f.ramsesVersion} · ${(f.bytes/1024).toFixed(0)} КиБ · ${f.labels.length} строк с именами объектов`);
+ const query=$('search').value.toLowerCase(), matches=f.labels.filter(x=>x.name.toLowerCase().includes(query));
+ text('count',`${matches.length} совпадений; показано ${Math.min(matches.length,250)}`);
+ for(const row of matches.slice(0,250)){const el=document.createElement('div'),offset=document.createElement('small');el.textContent=row.name;offset.textContent=' · offset 0x'+row.offset.toString(16);el.append(offset);$('labels').append(el);}
+ const info=Object.assign({},f);delete info.labels;text('provenance',JSON.stringify(info,null,2));}
+$('search').value='Navi';$('search').oninput=showScene;$('scene').onchange=showScene;showScene();
+function pause(){if(timer!==null)cancelAnimationFrame(timer);timer=null;text('play','Воспроизвести');}
+function show(){if(!frames.length){text('position','Нет событий');return;}const f=frames[index],e=recording.events[index];$('timeline').value=index;
+ text('position',`${index+1} / ${frames.length} · t = ${e.at} мс · ${e.type}`);text('status',f.status);text('direction',f.maneuver&&f.maneuver.direction||'—');text('distance',f.maneuver?[f.maneuver.distanceText,f.maneuver.distanceUnit].filter(x=>x!==null).join(' '):'—');
+ text('frame',JSON.stringify(f,null,2));text('event',JSON.stringify(e,null,2));$('back').disabled=index===0;$('next').disabled=index===frames.length-1;}
+function load(value,label){const log=value&&value.app==='Dashboard'?value.navigation:value;const result=session.replay(JSON.stringify(log));pause();recording=log;frames=result.frames;index=0;
+ $('timeline').max=Math.max(0,frames.length-1);$('timeline').value=0;for(const id of ['play','timeline','save'])$(id).disabled=!frames.length;
+ $('back').disabled=true;$('next').disabled=frames.length<2;for(const id of ['frame','event','status','direction','distance'])text(id,'—');
+ text('error','');text('source',label+(result.truncated?` · ВНИМАНИЕ: журнал неполный, пропущено ${log.dropped} событий`:''));text('native',value&&value.app==='Dashboard'?JSON.stringify(value.native,null,2)||'Нет данных':'Нет данных');show();}
+async function readFile(file){if(file.size>2*1024*1024)throw Error('Файл больше 2 МиБ');const bytes=new Uint8Array(await file.arrayBuffer());if(bytes[0]!==31||bytes[1]!==139)return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+ if(typeof DecompressionStream==='undefined')throw Error('Этот браузер не поддерживает gzip. Распакуй архив и открой JSON.');
+ const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();let total=0,chunks=[];
+ try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>2*1024*1024)throw Error('Распакованный архив больше 2 МиБ');chunks.push(value);}}finally{await reader.cancel();}
+ return new TextDecoder('utf-8',{fatal:true}).decode(await new Blob(chunks).arrayBuffer());}
+$('file').onchange=async()=>{const file=$('file').files[0];if(!file)return;const id=++token;pause();try{const raw=await readFile(file);if(id===token)load(JSON.parse(raw),file.name);}catch(e){if(id===token)text('error',e.message+' · Предыдущая запись не изменена.');}$('file').value='';};
+$('demo').onclick=()=>{token++;const m=Object.assign({source:'bmw-conclusive-dart',attribution:'carplay-flags-correlated'},require('./maneuvers.js').decode({maneuver:{intersection:{uid:'1',unreliable:false,direction:5,detailedGeometry:2,formattedDistance:{distance:'250',unit:4}}}}));
+ const sample=(at,maneuver)=>({type:'sample',at,sample:{context:['CAR_PLAY','ACTIVE',true,true],maneuver}});
+ load({version:1,dropped:0,events:[sample(0,m),sample(2000,m),{type:'tick',at:8000},sample(9000,m),sample(10000,Object.assign({},m,{uid:'2',distanceText:'100'})),{type:'reset',at:12000}]},'СИНТЕТИЧЕСКИЙ СЦЕНАРИЙ · не запись автомобиля');};
+$('timeline').oninput=()=>{pause();index=Number($('timeline').value);show();};$('back').onclick=()=>{pause();index=Math.max(0,index-1);show();};$('next').onclick=()=>{pause();index=Math.min(frames.length-1,index+1);show();};$('speed').onchange=pause;
+$('play').onclick=()=>{if(timer!==null){pause();return;}if(!frames.length)return;if(index===frames.length-1)index=0;show();const start=performance.now(),at=recording.events[index].at,rate=Number($('speed').value);text('play','Пауза');
+ const step=now=>{const time=at+(now-start)*rate;while(index+1<frames.length&&recording.events[index+1].at<=time)index++;show();if(index===frames.length-1){pause();return;}timer=requestAnimationFrame(step);};timer=requestAnimationFrame(step);};
+$('save').onclick=()=>{const body={version:1,source:$('source').textContent,truncated:recording.dropped>0,frames:frames.map((state,i)=>({at:recording.events[i].at,state}))};const url=URL.createObjectURL(new Blob([JSON.stringify(body,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='dashboard-replay.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+</script></html>
